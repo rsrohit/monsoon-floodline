@@ -1,0 +1,209 @@
+import * as T from 'three'
+import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
+const $=id=>document.getElementById(id),scene=new T.Scene,cam=new T.PerspectiveCamera(59,1,.12,240),r=new T.WebGLRenderer({antialias:true}),V=T.Vector3,{sin,cos,abs,hypot,PI}=Math
+document.body.append(r.domElement)
+function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,1.5,1350/innerWidth));r.setSize(innerWidth,innerHeight)}
+onresize=resize;resize()
+scene.background=new T.Color(0xb4cbd4);scene.fog=new T.FogExp2(0x9ab4c2,.025)
+scene.add(new T.HemisphereLight(0xe5f6ff,0x8396a5,1.65))
+let sun=new T.DirectionalLight(0xffecd1,2);sun.position.set(-35,42,-20);scene.add(sun)
+let seed=27,rand=()=> (seed=seed*16807%2147483647)/2147483647
+function group(p,x=0,y=0,z=0,a=0){let g=new T.Group;p.add(g);g.position.set(x,y,z);g.rotation.y=a;return g}
+let city=group(scene),cube=new T.BoxGeometry,round=new T.CylinderGeometry(.5,.5,1,12),materials={}
+function box(p,x,y,z,w,h,d,c,geo=cube){let m=new T.Mesh(geo,materials[c]??=new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
+const ink=0x182935,white=0xf6f3de,orange=0xff5205,gold=0xffc245,glass=0x154455
+let names=['शक्ति  •  SHAKTI MART','VARUNA   मेडिकल +','चाय  /  CHAI HOUSE','KAVERI SILKS','राज  AUTO WORKS','SAGAR  होटल','METRO  BANK','जनता  STORES']
+function sign(p,x,y,z,w,h,s,c){let a=document.createElement('canvas');a.width=512;a.height=96;let ctx=a.getContext('2d');ctx.fillStyle=c;ctx.fillRect(0,0,512,96);ctx.fillStyle='ivory';ctx.textAlign='center';ctx.font='bold 49px Arial';ctx.fillText(s,256,65,486);let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);p.add(m)}
+function building(x,z,a,i,w=10){
+let g=group(city,x,0,z,a),n=2+Math.floor(rand()*5),H=n*3.4+4,c=[0xb97d62,0xd5ba91,0x779999,0x8996a2,0xd69974,0xb5b5aa][i%6]
+box(g,0,H/2-1,-4,w-.12,H+2,8,c)
+box(g,0,H,-4,w+.18,.32,8.4,white)
+box(g,1,H+1,-3,2,2,2,ink,round)
+box(g,-2,H+1,-3,.07,4,.07,ink)
+for(let j=0;j<n;j++){
+let y=5+j*3.4
+for(let k of [-3,0,3]){
+box(g,k,y,0,2,2,.2,ink);box(g,k,y,.12,1.68,1.75,.08,rand()<.17?0xffc777:glass);box(g,k,y,.21,.09,1.8,.1,c)
+}
+box(g,0,y-1.24,.48,w,.25,1.4,0x656965)
+for(let q=0;q<3;q++)box(g,0,y-1+q*.38,1.1,w,.068,.07,ink)
+for(let q=-4;q<=4;q++)box(g,q,y-.65,1.1,.055,.92,.055,ink)
+box(g,4.33,y,.3,.8,.65,.65,white)
+}
+box(g,0,1,0,w-.7,3,.21,0x40494b)
+for(let k=0;k<10;k++)box(g,0,k*.23,.14,w-.8,.05,.06,ink)
+sign(g,0,2.95,.17,w-.4,1.32,names[i%8],['#a13020','#116462','#203559','#a54316'][i%4])
+for(let j=0;j<10;j++)box(g,(j-4.5)*w/10,2.1,.78,w/10,.13,1.55,j%2?white:[orange,0x008e85,0xae2132][i%3]).rotation.x=.22
+if(i%3===0){box(g,-4,2.75,2,.12,6,.12,ink);box(g,-4,5.7,2.7,.16,.15,1.5,ink);box(g,-4,5.58,3.46,.5,.16,.8,gold);sign(g,-4,3.8,2.12,2.2,.6,'→  MG ROAD','#106543')}
+}
+let idx=0
+for(let z=-5;z<70;z+=10){building(-10,z,PI/2,idx++);building(60,z,-PI/2,idx++);if(z>10&&z<50){building(10,z,-PI/2,idx++);building(40,z,PI/2,idx++)}}
+for(let x=-5;x<60;x+=10){building(x,-10,0,idx++);building(x,70,PI,idx++);if(x>10&&x<40){building(x,10,PI,idx++);building(x,50,0,idx++)}}
+for(let i=0;i<65;i++){let a=i*2.4;box(city,25+cos(a)*71,0,30+sin(a)*71,11,30+rand()*64,10,0x57697a)}
+let solids=[]
+function solid(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
+for(let [x,z,a] of [[6,36,.2],[-6,15,-.2],[32,-6,1.6],[44,25,.1],[56,44,.3],[18,54,1.4],[7,24,.2],[-7,24,-.2]]){
+let g=group(city,x,0,z,a);solid(x,z,a>1?4.6:2.4,a>1?2.4:4.6)
+box(g,0,0,0,2.2,.8,4.6,rand()<.5?0xd8a828:0xa53020);box(g,0,.6,0,1.9,.78,2.8,ink);box(g,0,1,0,2,.14,2.85,white)
+for(let k of [-1,1]){box(g,k*.92,.68,0,.12,.7,.14,white);box(g,k*.75,.26,2.32,.5,.2,.1,white)}
+}
+const stops=[[-5,0,'Market roof'],[50,-5,'Clinic roof'],[55,60,'School roof'],[0,65,'Evacuation dock']]
+function person(g,x,y,z,c){let p=group(g,x,y,z);box(p,0,.36,0,.41,.7,.32,ink);box(p,0,1,0,.59,.73,.4,c);box(p,0,1.58,0,.43,.47,.43,0x935738,round);box(p,0,1.8,0,.48,.18,.47,ink,round);box(p,.44,1.48,0,.17,.86,.2,c).rotation.z=-.38;return p}
+let people=stops.map(([x,z,s],i)=>{
+let g=group(city,x,0,z,[PI/2,0,-PI/2,PI][i]);solid(x,z,4,4);box(g,0,0,0,4,2.2,4,0x886455);box(g,0,1.15,0,4.3,.25,4.3,white)
+box(g,-1.5,2.9,-1,.075,3.5,.075,ink);box(g,-.84,4.2,-1,1.28,.74,.1,i===3?0x00ffbc:orange);sign(g,0,.65,2.02,3.8,.75,i===3?'✚  EVAC  01':'SOS   /   0'+(i+1),'#aa3119')
+return person(scene,x,1.28,z,[gold,0x23baac,0xe13c61,orange][i])})
+city.updateMatrixWorld()
+for(let geo of [cube,round]){
+let arr=[];city.traverse(m=>{if(m.geometry===geo)arr.push(m)})
+let batch=new T.InstancedMesh(geo,new T.MeshLambertMaterial,arr.length)
+arr.forEach((m,i)=>{batch.setMatrixAt(i,m.matrixWorld);batch.setColorAt(i,m.material.color);m.removeFromParent()});scene.add(batch)}
+let water=new Reflector(new T.PlaneGeometry(320,320),{textureWidth:512,textureHeight:512,multisample:0})
+water.rotation.x=-PI/2;scene.add(water)
+let mat=water.material;mat.uniforms.time={value:0}
+mat.vertexShader='varying vec2 p;\n'+mat.vertexShader.replace('vUv =','p=position.xy; vUv =')
+mat.fragmentShader='varying vec2 p; uniform float time;\n'+mat.fragmentShader.replace(/vec4 base =[\s\S]*?1\.0 \);/,`
+float t=time;
+float a=sin(p.y*6.+t*3.+sin(p.x*2.+t))+sin(p.x*3.+p.y*4.-t*2.)*.6+sin(p.y*24.+sin(p.x*8.)*2.+t*5.)*.29;
+vec2 uv=vUv.xy/vUv.w+vec2(.004*sin(p.x*5.+a),.018*a);
+vec3 refl=texture2D(tDiffuse,uv).rgb;
+gl_FragColor=vec4(mix(vec3(.032,.102,.124)+a*.014,refl,.47)+.19*smoothstep(1.68,1.9,a),1.);`)
+let boat=group(scene)
+box(boat,0,.22,0,2.34,.58,4.55,ink)
+box(boat,0,.5,0,2.3,.36,4.52,white)
+for(let k of [-1,1]){
+box(boat,k*1.14,.66,.18,.5,4.35,.5,orange,round).rotation.x=PI/2
+box(boat,k*.62,.65,-2.19,.41,1.55,.41,orange,round).rotation.set(PI/2,0,k*.99)
+for(let j of [-1.3,0,1.4])box(boat,k*1.14,.66,j,.42,.54,.19,ink,round).rotation.x=PI/2
+box(boat,k*.88,1.42,1.64,.09,1.6,.09,white)
+box(boat,k*.59,2.34,1.64,.48,.22,.28,k<0?0xff1909:0x009bff)
+}
+box(boat,0,2.19,1.64,1.96,.14,.24,white);box(boat,0,2.79,1.64,.055,1.1,.055,ink)
+box(boat,0,1,-1,1.55,.71,.7,orange);box(boat,0,1.52,-1.19,1.56,.55,.09,glass).rotation.x=.27
+box(boat,0,.72,2.46,.81,.96,.76,ink);box(boat,0,1.2,2.46,.74,.055,.68,0x485867)
+sign(boat,0,.56,2.28,1.98,.38,'RESCUE  07','#cc4012')
+let pilot=person(boat,0,.32,-.36,orange);box(pilot,0,1.85,0,.53,.25,.53,gold,round)
+let kit=group(boat,-.56,.92,1.05);box(kit,0,0,0,.76,.51,.74,white);box(kit,0,.27,0,.45,.02,.14,0xde2111);box(kit,0,.27,0,.14,.02,.45,0xde2111)
+let debris=[[-3,24],[0,24],[3,24],[22,2],[50,30],[35,59],[-4,41],[53,17]].map(([x,z])=>{
+let g=group(scene);box(g,0,0,0,1.65,1.19,1.65,0x955629)
+for(let k of [-.53,.53]){box(g,k,0,0,.14,1.24,1.7,0x422e22);box(g,0,0,k,1.7,1.24,.14,0x422e22)}
+return {g,x,z}})
+let relic=group(scene,57,0,34);let gem=new T.Mesh(new T.OctahedronGeometry(.7),new T.MeshBasicMaterial({color:0x62ffef,wireframe:true}));relic.add(gem);box(relic,0,0,0,.45,.45,.45,0x2affef)
+let rainGeo=new T.BufferGeometry,pts=[]
+for(let i=0;i<3400;i++){let x=rand()*48-24,y=rand()*31,z=rand()*48-24;pts.push(x,y,z,x+.07,y-.54,z)}
+rainGeo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+let rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xdffaff,transparent:true,opacity:.32}));scene.add(rain)
+let foam=new T.InstancedMesh(round,new T.MeshBasicMaterial({color:0xd7ffff,transparent:true,opacity:.55}),180),dummy=new T.Object3D;scene.add(foam)
+let trail=[],keys={},mode,x,z,v,a,n,t,found=false,alertTime=0,shake=0,clock=0
+try{found=!!localStorage.floodline01}catch{}
+function reset(){
+x=0;z=54;v=a=n=t=0;trail=[];kit.visible=true;alertTime=0;$('toast').hidden=true
+people.forEach((p,i)=>{scene.attach(p);p.position.set(stops[i][0],1.28,stops[i][1]);p.rotation.set(0,0,0);p.scale.setScalar(1)})
+debris.forEach(d=>{d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0});relic.visible=!found
+}
+function screen(m){
+mode=m;keys={};$('hud').hidden=m!=='run';$('screen').hidden=m==='run'
+if(m==='run')return
+let [tag,title,copy,btn]={
+start:['VARUNA CITY   /   18:42 IST','MONSOON<br><em>FLOODLINE</em>','Three rooftop calls. One rescue boat. Bring everyone home before the next surge.','First response  →'],
+brief:['MISSION 01   /   05:00','FIRST<br><em>RESPONSE</em>','Follow the amber marker. Slow within 8 m and press E or tap to board. Deliver the medical kit at the clinic, then return all three residents to Evac. <br><br><strong>WakeShift</strong> · Keep throttle on near crates to push them sideways. You can turn in place.','Launch boat  →'],
+pause:['FIRST RESPONSE','ON HOLD','Crew aboard · '+n+' / 3','Resume'],
+win:['FIRST RESPONSE   /   COMPLETE','ALL<br><em>SAFE</em>', '3 of 3 evacuated · Medical kit delivered<br>Time '+fmt(t)+' · Score '+(3500+Math.floor(300-t)*10)+' pts','Play again'],
+fail:['FIRST RESPONSE   /   TIME UP','SURGE<br><em>ARRIVED</em>',n+' aboard · Evacuation incomplete.','Try again']
+}[m]
+$('tag').textContent=tag;$('title').innerHTML=title;$('copy').innerHTML=copy;$('go').textContent=btn;$('retry').hidden=m!=='pause'
+$('foot').textContent=(matchMedia('(pointer:coarse)').matches?'◀ ▶ steer   ▲ throttle   ▼ reverse   Ⅱ pause':'WASD / arrows · Space brake · E interact · P pause')+(found?'  /  ASTRA SECRETS  1 of 8':'')
+}
+function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function launch(){reset();screen('run')}
+$('go').onclick=()=>mode==='start'?screen('brief'):mode==='pause'?screen('run'):launch()
+$('retry').onclick=launch
+function pause(){if(mode==='run')screen('pause');else if(mode==='pause')screen('run')}
+$('pause').onclick=pause
+onblur=()=>{keys={};if(mode==='run')pause()}
+function key(e){return ({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase()}
+onkeydown=e=>{let k=key(e);if(k===' ')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use()}keys[k]=1}
+onkeyup=e=>keys[key(e)]=0
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onlostpointercapture=()=>keys[b.dataset.k]=0})
+let dist=([X,Z])=>hypot(x-X,z-Z),secret=()=>relic.visible&&dist([57,34])<5
+function notify(s){$('toast').textContent=s;$('toast').hidden=false;alertTime=4}
+function use(){
+if(mode!=='run'||abs(v)>3)return
+if(secret()){relic.visible=false;found=true;try{localStorage.floodline01='1'}catch{}notify('◆ ASTRA SECRETS 01 · Intelligence trial // Awake');return}
+if(dist(stops[n])>8)return
+if(n===3){screen('win');return}
+let p=people[n];boat.add(p);p.scale.setScalar(.74);p.rotation.set(0,PI,0);p.position.set([.59,-.59,0][n],.44,[.62,.62,1.42][n]);if(n===1)kit.visible=false
+notify(['Resident aboard · Turn right for clinic','Kit delivered · Second resident aboard','All aboard · Return to Evac'][n++])
+}
+$('use').onclick=use
+function limit(X,Z,R){
+let clamp=(u,l,h)=>Math.max(l,Math.min(h,u))
+X=clamp(X,-8+R,58-R);Z=clamp(Z,-8+R,68-R)
+for(let b of [{x:25,z:30,w:16.3,d:21.3},...solids]){
+let dx=X-b.x,dz=Z-b.z,u=b.w+R-abs(dx),w=b.d+R-abs(dz)
+if(u>0&&w>0){if(u<w)X+=Math.sign(dx||1)*u;else Z+=Math.sign(dz||1)*w}}
+return [X,Z]
+}
+function tick(dt){
+t+=dt;if(t>=300)return screen('fail')
+let drive=(keys.w||0)-(keys.s||0),steer=(keys.d||0)-(keys.a||0)
+a+=steer*dt*1.68
+v+=((keys[' ']?0:drive>0?14:drive*7)-v)*(1-Math.exp(-dt*(keys[' ']?6:drive?1.3:1.65)))
+let f=sin(a),h=-cos(a),power=abs(v),flow=keys[' ']?0:.49
+let X=x+(f*v+flow*sin(z*.12+t*.3))*dt,Z=z+(h*v+flow*cos(x*.14+t*.25))*dt
+;[x,z]=limit(X,Z,1.65)
+if(hypot(X-x,Z-z)>.045)v*=.82
+for(let d of debris){
+let p=d.g.position,dx=p.x-x,dz=p.z-z,l=hypot(dx,dz)||.01,side=dx*cos(a)+dz*sin(a)
+if(l<7){
+let force=(1-l/7)*power*dt*3*Math.sign(side||1)
+d.vx+=cos(a)*force;d.vz+=sin(a)*force
+if(l<2.5){d.vx+=dx/l*dt*22;d.vz+=dz/l*dt*22;v*=.96;[x,z]=limit(x-dx/l*(2.5-l),z-dz/l*(2.5-l),1.65)}
+}
+d.vx*=Math.exp(-dt*1.6);d.vz*=Math.exp(-dt*1.6)
+;[p.x,p.z]=limit(p.x+dt*d.vx,p.z+dt*d.vz,.84);d.g.rotation.y+=dt*(d.vx+d.vz)*.35
+}
+if(power>1)for(let k of [-1,1]){let s=k*(1+rand()*.38);trail.push({x:x-f*1.7+s*cos(a),z:z-h*1.7+s*sin(a),dx:s*cos(a),dz:s*sin(a),life:1})}
+trail=trail.slice(-180).filter(q=>(q.life-=dt)>.01)
+trail.forEach((q,i)=>{dummy.position.set(q.x+=q.dx*dt,.05+rand()*.045,q.z+=q.dz*dt);dummy.scale.set(.44*q.life,.08,.62*q.life);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix)})
+foam.count=trail.length;foam.instanceMatrix.needsUpdate=true;foam.frustumCulled=false
+$('toast').hidden=(alertTime-=dt)<=0
+}
+function hud(){
+let s=stops[n],d=dist(s),angle=Math.atan2(s[0]-x,z-s[1])-a,near=d<=8||secret()
+$('obj').textContent=n===3?'Evacuate crew':n===1?'Deliver kit + rescue':'Rescue resident '+(n+1)
+$('stats').textContent=n+'/3 aboard  •  '+fmt(Math.ceil(300-t))
+$('speed').textContent=Math.round(abs(v)*3.6)+' km/h'
+$('me').setAttribute('transform','translate('+x+' '+z+') rotate('+a*180/PI+')')
+$('goal').setAttribute('cx',s[0]);$('goal').setAttribute('cy',s[1])
+$('label').textContent=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/PI)%8+8)%8]+'  '+s[2]+'  ·  '+Math.ceil(d)+' m'
+$('use').hidden=!near||abs(v)>3
+$('use').textContent='E  /  '+(secret()?'Scan signal':n===3?'Evacuate':n===1?'Deliver + board':'Board resident')
+$('hint').textContent=near?(abs(v)>3?'Brake to interact':'Hold brake to anchor'):n===0&&z<45&&z>17?'WakeShift · Accelerate through the crates':'Follow amber • Turn in place to line up'
+}
+let beacon=new T.Mesh(new T.CylinderGeometry(.5,1,15,12),new T.MeshBasicMaterial({color:0xffac30,transparent:true,opacity:.32}));scene.add(beacon)
+let last=performance.now()
+function loop(now){
+requestAnimationFrame(loop)
+let dt=Math.min(.08,(now-last)/1000);last=now
+if(mode==='pause')return
+clock+=dt
+if(mode==='run'){let steps=Math.ceil(dt*60);for(let i=0;i<steps&&mode==='run';i++)tick(dt/steps);hud()}
+let intro=mode==='start'||mode==='brief'
+boat.position.set(x,.065*sin(clock*3),z);boat.rotation.set(.024*sin(clock*2.8)-v*.003,-a,.047*sin(clock*2),'YXZ')
+mat.uniforms.time.value=clock;relic.rotation.y=clock;relic.position.y=1.5+.23*sin(clock*3)
+beacon.position.set(stops[n][0],8,stops[n][1]);beacon.visible=!intro
+cam.near=intro?.12:4.5;cam.updateProjectionMatrix();if(intro){cam.position.set(-5,3.4,60);cam.lookAt(innerWidth<640?0:-1.5,1,innerWidth<640?54:49)}
+else{
+let back=cam.aspect<.85?10:8
+for(let b=1;b<=back;b+=.3){
+let u=x-b*sin(a),w=z+b*cos(a)
+if(u< -8||u>58||w< -8||w>68||(u>8&&u<42&&w>8&&w<52)){back=b;break}}
+
+cam.position.set(x-back*sin(a),6.1,z+back*cos(a));cam.lookAt(x+sin(a)*3.7,.6,z-cos(a)*3.7)}
+rain.position.set(x,-2,z)
+let attr=rainGeo.attributes.position
+for(let i=1;i<pts.length;i+=6){let y=attr.array[i]-dt*22;if(y<0)y+=31;attr.array[i]=y;attr.array[i+3]=y-.54}
+attr.needsUpdate=true
+r.render(scene,cam)}
+reset();foam.count=0;screen('start');requestAnimationFrame(loop)

@@ -2,7 +2,7 @@
 
 A cinematic 3D browser-based rescue adventure set in **Varuna City**, a fictional Indian metropolis overwhelmed by a catastrophic monsoon.
 
-> **Development status:** Pre-production / game implementation in progress. This repository is the project home; playable builds, screenshots, controls, and verified setup instructions will be added as they become available.
+> **Development status:** V0.1 playable prototype. The first mission, WakeShift, and the first optional secret are implemented. The remaining missions, expanded city, and full discovery collection are planned.
 
 ## The game
 
@@ -12,9 +12,9 @@ Take the helm of an orange-and-white rescue speedboat. Navigate flooded streets,
 
 Your boat's wake is more than a visual effect. Use it to push lightweight floating debris, open routes, and interact with the flooded environment. Water currents and changing levels shape how you navigate the city.
 
-### Planned missions
+### Missions
 
-1. **First Response** — learn the controls, rescue stranded residents, and reach the evacuation station.
+1. **First Response (implemented)** — learn the controls, rescue stranded residents, and reach the evacuation station.
 2. **The Current** — navigate stronger currents and use WakeShift to clear debris while delivering medical supplies.
 3. **Last Light** — attempt a more demanding evacuation as the storm intensifies.
 
@@ -39,11 +39,23 @@ A hidden discovery trail runs beneath the rescue story. Collectible clues gradua
 
 ## Technology direction
 
-The current direction is a browser-first 3D implementation, with Three.js/WebGL under consideration, custom arcade boat physics, and responsive HTML/CSS interface controls. The final stack and setup commands will be documented after the playable implementation is established.
+The V0.1 browser build uses Three.js/WebGL, esbuild, custom arcade boat physics, and responsive HTML/CSS interface controls. Playwright is used for automated walkthroughs.
 
 ## Project status
 
-This repository is being prepared alongside development in the Astra game-building environment. The source code and build instructions will be committed here after they are generated, reviewed, and tested. No playable build is claimed at this stage.
+The source of truth is this repository. V0.1 is preserved in Git history. It was built from the supplied game sources and the first mission was completed in a Chromium test. Mobile touch acceleration and both mobile orientations were checked using emulation; real-device performance and a complete mobile walkthrough remain unverified.
+
+### Run locally
+
+With Node.js and npm installed, from the repository root:
+
+```sh
+cd game
+npm ci
+npm run build
+```
+
+Open `outputs/Floodline.html` from the repository root in a WebGL-capable browser. The build bundles the runtime into a standalone HTML file. See [the original V0.1 instructions](game/README.md) for controls and existing test commands (Chrome required). No public hosted game URL is available yet.
 
 See:
 - [Game design](docs/GAME_DESIGN.md)

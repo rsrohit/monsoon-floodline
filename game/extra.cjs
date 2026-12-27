@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');
+(async()=>{let b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:960,height:600}})
+p.on('pageerror',console.error);p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
+await p.addInitScript(()=>{let cb,now;window.requestAnimationFrame=f=>{cb=f};window.step=(ms=80)=>{now??=performance.now();cb(now+=ms)}})
+await p.goto('file://'+require('path').resolve('../outputs/Floodline.html'))
+await p.evaluate(()=>{step();go.click();go.click();step(1)})
+await p.screenshot({path:'fixed.jpg'})
+let drive=async(k,ms)=>{await p.keyboard.down(k);await p.evaluate(ms=>{while(ms>0){step(Math.min(ms,80));ms-=80}},ms);await p.keyboard.up(k)}
+for(let ms of [4750,4150]){await drive('w',ms);await drive('Space',850);await p.keyboard.press('e');await drive('d',935)}
+await drive('w',3450);await drive('Space',900);await drive('a',935);await drive('w',910);await drive('Space',900);await p.keyboard.press('e')
+console.log(await p.evaluate(()=>[me.getAttribute('transform'),toast.textContent,localStorage.floodline01]))
+await p.keyboard.press('p');console.log(await p.evaluate(()=>document.body.innerText))
+await p.evaluate(()=>{retry.click();step()})
+await p.setViewportSize({width:390,height:844})
+let c=await p.context().newCDPSession(p)
+await c.send('Emulation.setTouchEmulationEnabled',{enabled:true})
+await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:350,y:799}]})
+await p.evaluate(()=>{for(let i=0;i<15;i++)step()})
+await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+console.log(await p.evaluate(()=>[speed.textContent,me.getAttribute('transform')]))
+await b.close()})().catch(e=>{console.error(e);process.exit(1)})

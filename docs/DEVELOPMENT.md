@@ -2,58 +2,63 @@
 
 ## Current phase
 
-The repository is established and the game concept is documented. The playable implementation is being developed separately in the Astra game-building environment. The exact source layout, build tool, and runtime dependencies will be recorded here once the generated project is available for review.
+V0.1 is the first playable prototype. The original source archive's eight files live under `game/`, unchanged. A dependency lockfile was generated during the baseline build and included for reproducibility.
 
-## Intended implementation direction
+The source of truth is the GitHub repository; use it for future development rather than passing ZIP files between conversations.
 
-- Browser-first 3D rendering, with Three.js/WebGL under consideration
-- Custom arcade-style boat movement and collision response
-- Lightweight water surface and wake interactions
-- Modular city geometry and mission scripting
-- HTML/CSS interface and responsive touch controls
-- Web Audio API for sound, subject to asset licensing
+## Build
 
-These are design directions, not a statement that these systems are already implemented.
+From the repository root:
 
-## Planned source organization
+```sh
+cd game
+npm ci
+npm run build
+```
 
-The following is a target organization, not a claim that these directories currently exist:
+The standalone output is `../outputs/Floodline.html` relative to the game directory. The existing scripts `npm test`, `node test.cjs`, and `node extra.cjs` use Playwright and require Google Chrome. These scripts are timed walkthroughs and screenshots, not a comprehensive assertion-based test suite.
+
+## Current layout
 
 ```text
-src/
-  core/          # game lifecycle, scene setup, shared systems
-  environment/   # city, water, weather, lighting
-  physics/       # boat handling, currents, collisions, wake forces
-  missions/      # objectives, checkpoints, mission state
-  secrets/       # hidden discoveries and collection state
-  achievements/  # milestones and rewards
-  controls/      # keyboard, pointer, and touch input
-  ui/            # HUD, menus, mission briefings, results
-public/
-  assets/        # licensed project assets
+game/
+  game.js              # Three.js scene, boat controls, physics, objectives, secrets
+  shell.html           # menus, HUD, touch controls
+  build.cjs            # standalone HTML bundle
+  route.cjs            # deterministic keyboard walkthrough
+  test.cjs             # desktop/mobile screenshots
+  extra.cjs            # discovery and touch checks
+  package.json
+  package-lock.json
+  README.md
 docs/
   GAME_DESIGN.md
   DEVELOPMENT.md
 ```
 
+## Baseline validation
+
+- Dependencies installed; standalone HTML built successfully.
+- Chromium keyboard walkthrough completed First Response with three residents evacuated and the medical kit delivered.
+- An accelerated Chromium run validated crate movement via WakeShift, first secret persistence, pause/resume, restart, and timeout.
+- Emulated mobile touch acceleration and desktop, portrait and landscape screenshots were checked.
+- Real-device FPS, a full touch mission walkthrough, and cross-browser compatibility are not yet verified.
+
 ## Development workflow
 
-1. Generate the playable project in the Astra environment.
-2. Export or retrieve the actual source files.
-3. Review dependencies, asset origins, and license compatibility.
-4. Run the project locally and verify the documented commands.
-5. Test desktop and mobile input, mission completion, restart, and performance.
-6. Commit the real source and update this document with verified setup instructions.
+1. Read the current repository and design notes before changing the game.
+2. Develop in a branch for each milestone; keep Git's history as the rollback mechanism.
+3. Use the competition-required model for game development.
+4. Build and run tests, including regression checks for the first mission and mobile input.
+5. Review the changes and record actual results and remaining limitations before merging.
+6. Update instructions and publish a public playable link after release validation.
 
-## Quality checklist
+## Next milestone: V0.2
 
-- [ ] Fresh install and documented start command work
-- [ ] No missing runtime assets
-- [ ] No console errors during a full mission
-- [ ] Mission can be completed and restarted
-- [ ] Boat remains controllable near walls and debris
-- [ ] WakeShift behaves consistently
-- [ ] Touch controls work on a mobile viewport
-- [ ] UI remains readable at supported sizes
-- [ ] Secret progress persists as intended
-- [ ] Third-party assets and dependencies are credited
+Improve the cinematic visual direction, camera, boat feel, scoring and touch experience. Add sound and robust WebGL fallback where feasible; preserve existing mission behavior and discovery persistence. Strengthen Playwright tests with assertions and assess actual device performance.
+
+Later milestones expand the city, add the remaining rescue missions, complete the optional discovery trail, and prepare the public competition build. The early clues remain cryptic; the final ASTRA CORE reveal is unmistakable.
+
+## Licensing
+
+Project-authored code is MIT licensed. Preserve third-party license notices and credit any new assets. Do not commit credentials, dependency directories or temporary build/test artifacts.
