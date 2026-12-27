@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.3 — Riverside
+
+- Connected the market loop with a bridge crossing, supply pier, river hospital and new WakeShift obstacles. Added a High Ground communications mast.
+- Added The Current and Last Light, mission select, next mission and local completion marks. All missions are available immediately.
+- Last Light raises water relative to the city by up to 0.94 m, increases current and rain and reduces visibility. The shoreline collision footprint stays fixed.
+- Chrome and Playwright passed all three accelerated keyboard and emulated touch walkthroughs. The Current also passed a keyboard detour around the northern market loop. Verified canal crate displacement, rising water, completion persistence and the existing First Response regressions. Inspected desktop and mobile captures. No physical phone or public hosting verification.
+
 ## V0.2 — 27 December 2026
 
 - Added dusk sky, lit windows, facade variations, bow and rescue gear, flotation vests, rain impacts and wake spray.
