@@ -1,19 +1,133 @@
-const {chromium}=require('playwright');
-(async()=>{let b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:960,height:600}})
-p.on('pageerror',console.error);p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
-await p.addInitScript(()=>{let cb,now;window.requestAnimationFrame=f=>{cb=f};window.step=(ms=80)=>{now??=performance.now();cb(now+=ms)}})
-await p.goto('file://'+require('path').resolve('../outputs/Floodline.html'))
-await p.evaluate(()=>{step();go.click();go.click();step(1)})
-await p.screenshot({path:'fixed.jpg'})
-let drive=async(k,ms)=>{await p.keyboard.down(k);await p.evaluate(ms=>{while(ms>0){step(Math.min(ms,80));ms-=80}},ms);await p.keyboard.up(k)}
-for(let [i,time] of [4750,4150,5250,4150].entries()){
-if(i)await drive('d',935)
-await drive('w',time);await drive('Space',850)
-console.log(await p.evaluate(()=>[label.innerText,me.getAttribute('transform'),use.hidden,speed.innerText]))
-await p.keyboard.press('e')
-await p.evaluate(()=>step())
-await p.screenshot({path:'stop'+i+'.jpg'})
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const url=name=>pathToFileURL(path.resolve('../outputs/'+name+'.html')).href
+async function run(){
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+ const errors=[]
+ const page=async options=>{
+  const p=await browser.newPage(options)
+  p.on('pageerror',e=>errors.push(e.message))
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  p.on('requestfailed',r=>errors.push(r.url()))
+  p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
+  return p
+ }
+ const fallback=await page()
+ await fallback.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null})
+ await fallback.goto(url('Floodline'))
+ assert.match(await fallback.innerText('body'),/3D graphics unavailable/)
+ await fallback.close()
+ const prod=await page({viewport:{width:1280,height:720}})
+ await prod.goto(process.env.GAME_URL||url('Floodline'))
+ assert.equal(await prod.evaluate(()=>typeof window.inspectFlood),'undefined')
+ await prod.click('#mute')
+ assert.equal(await prod.getAttribute('#mute','aria-pressed'),'true')
+ await prod.fill('#volume','30')
+ await prod.click('#go')
+ await prod.selectOption('#quality','Low')
+ await prod.click('#go')
+ await prod.waitForFunction(()=>stats.textContent.includes('1:59'))
+ await prod.click('#pause')
+ assert.equal(await prod.innerText('#go'),'RESUME')
+ await prod.close()
+ console.log('Production launch, mute, volume input, low quality, pause and WebGL fallback OK')
+ for(const touch of [false,true]){
+  const p=await page({hasTouch:touch,viewport:touch?{width:390,height:844}:{width:1120,height:680}})
+  await p.addInitScript(()=>{
+   let cb,now
+   window.requestAnimationFrame=f=>{cb=f}
+   window.advance=(ms,draw=false)=>{
+    window.skipDraw=!draw
+    now??=performance.now()
+    while(ms>0){cb(now+=Math.min(ms,80));ms-=80}
+   }
+  })
+  await p.goto(url('QA'))
+  const state=()=>p.evaluate(()=>inspectFlood())
+  const step=ms=>p.evaluate(ms=>advance(ms),ms)
+  const click=id=>p.evaluate(id=>document.getElementById(id).click(),id)
+  const cdp=await p.context().newCDPSession(p)
+  const send=async keys=>{
+   const points=await p.evaluate(keys=>keys.map((k,id)=>{
+    const rect=document.querySelector('[data-k="'+k+'"]').getBoundingClientRect()
+    return {x:rect.x+rect.width/2,y:rect.y+rect.height/2,id}
+   }),keys)
+   await cdp.send('Input.dispatchTouchEvent',{type:keys.length?'touchStart':'touchEnd',touchPoints:points})
+  }
+  async function drive(k,ms){
+   if(touch)await send([...k]);else await p.keyboard.down(k===' '?'Space':k)
+   await step(ms)
+   if(touch)await send([]);else await p.keyboard.up(k===' '?'Space':k)
+  }
+  const interact=()=>touch?p.locator('#use').boundingBox().then(b=>p.touchscreen.tap(b.x+10,b.y+10)):p.keyboard.press('e')
+  async function launch(){
+   assert.equal((await state()).mode,'start')
+   await click('go');assert.equal((await state()).mode,'brief')
+   await click('go');await step(1)
+   assert.equal((await state()).mode,'run')
+  }
+  await launch()
+  const start=await state()
+  await p.keyboard.press('e');assert.equal((await state()).n,0)
+  if(touch){
+   for(const [width,height] of [[844,390],[390,844]]){
+    await p.setViewportSize({width,height})
+    await p.evaluate(()=>advance(16,true))
+    assert(await p.evaluate(()=>[...document.querySelectorAll('#touch button,#pause,#obj,#map')].every(e=>{
+     const b=e.getBoundingClientRect()
+     return b.width>0&&b.left>=0&&b.top>=0&&b.bottom<=innerHeight&&b.right<=innerWidth
+    })))
+    await p.screenshot({path:'../outputs/layout-'+width+'.jpg'})
+   }
+   await drive('wd',500)
+   const s=await state();assert(s.a>.4&&s.v>4)
+   await click('pause');await click('retry');await step(1)
+  }
+  for(const [i,time] of [4750,4150,5250,4150].entries()){
+   if(i)await drive('d',935)
+   await drive('w',time)
+   if(!i){
+    const s=await state()
+    assert(s.v>3&&s.z<8)
+    assert(Math.abs(s.crates[1][0]-start.crates[1][0])>1)
+    await p.keyboard.press('e');assert.equal((await state()).n,0)
+   }
+   await drive(' ',850)
+   assert(Math.abs((await state()).v)<1)
+   assert(await p.isVisible('#use'))
+   await interact();await step(80)
+   const s=await state()
+   assert.equal(s.n,Math.min(i+1,3));assert.equal(s.kit,i===0)
+  }
+  const result=await state()
+  assert.equal(result.mode,'win');assert.equal(result.hits,0)
+  assert((await p.innerText('#copy')).includes('Score '+(4000+20*Math.floor(120-result.t))))
+  console.log(touch?'Touch':'Keyboard',await p.innerText('#copy'))
+  await click('go')
+  assert.deepEqual(await state(),{...start,low:result.low,x:0,z:54,t:0,v:0,a:0})
+  await drive('s',2000)
+  const impact=await state();assert(impact.hits>=1&&impact.z<=61.36)
+  await click('pause');await step(3000);assert.equal((await state()).t,impact.t)
+  await click('go');await step(120000);assert.equal((await state()).mode,'fail')
+  if(!touch){
+   await click('go');await step(1)
+   for(const ms of [4750,4150]){
+    await drive('w',ms);await drive(' ',850);await interact();await drive('d',935)
+   }
+   await drive('w',3450);await drive(' ',900);await drive('a',935);await drive('w',910);await drive(' ',900)
+   await interact();assert((await state()).found)
+   await step(80);assert(!await p.isVisible('#use'))
+   await interact();assert.equal(await p.evaluate(()=>localStorage.floodline01),'1')
+   await p.reload();assert((await state()).found)
+   console.log('Signal persistence and pickup suppression OK')
+  }
+  await p.close()
+ }
+ assert.deepEqual(errors,[])
+ console.log('All assertions passed')
+ }finally{await browser.close()}
 }
-console.log(await p.evaluate(()=>document.body.innerText))
-await p.evaluate(()=>{go.click();step()});console.log(await p.evaluate(()=>[stats.innerText,me.getAttribute('transform')]))
-await b.close()})().catch(e=>{console.error(e);process.exit(1)})
+run().catch(e=>{console.error(e);process.exitCode=1})
