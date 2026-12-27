@@ -75,7 +75,7 @@ async function run(){
   if(touch){
    for(const [width,height] of [[844,390],[390,844]]){
     await p.setViewportSize({width,height})
-    await p.evaluate(()=>advance(16,true))
+    await p.evaluate(()=>{window.dispatchEvent(new Event("resize"));advance(16,true)})
     assert(await p.evaluate(()=>[...document.querySelectorAll('#touch button,#pause,#obj,#map')].every(e=>{
      const b=e.getBoundingClientRect()
      return b.width>0&&b.left>=0&&b.top>=0&&b.bottom<=innerHeight&&b.right<=innerWidth

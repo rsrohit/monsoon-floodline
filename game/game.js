@@ -1,13 +1,13 @@
 import {startSound,driveSound,cue} from './sound.js'
 const duration=120
-let low=false,elapsed=0,frames=0,heading=0,boom=8,hits=0,lastHit=-2
+let redraw=true,low=false,elapsed=0,frames=0,heading=0,boom=8,hits=0,lastHit=-2
 import * as T from 'three'
 import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
 const $=id=>document.getElementById(id),scene=new T.Scene,cam=new T.PerspectiveCamera(59,1,.12,240),r=new T.WebGLRenderer({antialias:true}),V=T.Vector3,{sin,cos,abs,hypot,PI}=Math
 document.body.append(r.domElement)
 r.domElement.addEventListener('webglcontextlost',()=>window.fallback())
 $('quality').onchange=()=>{low=$('quality').value==='Low';elapsed=frames=0;resize()}
-function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,low?1:1.65,(low?850:1550)/innerWidth));r.setSize(innerWidth,innerHeight)}
+function resize(){redraw=true;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,low?1:1.65,(low?850:1550)/innerWidth));r.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 scene.background=new T.Color(0xe3b1a1);scene.fog=new T.FogExp2(0x837e96,.031)
 scene.add(new T.HemisphereLight(0xc3d4ff,0x64628c,1.38))
@@ -22,7 +22,7 @@ const sky=new T.Mesh(new T.SphereGeometry(150,32,16),new T.ShaderMaterial({
  #include <colorspace_fragment>
  }`
 }));scene.add(sky)
-const warm=new T.MeshBasicMaterial({color:0xffcf87})
+
 
 let seed=27,rand=()=> (seed=seed*16807%2147483647)/2147483647
 function group(p,x=0,y=0,z=0,a=0){let g=new T.Group;p.add(g);g.position.set(x,y,z);g.rotation.y=a;return g}
@@ -99,9 +99,15 @@ mat.vertexShader='varying vec2 p;\n'+mat.vertexShader.replace('vUv =','p=positio
 mat.fragmentShader='varying vec2 p; uniform float time;\n'+mat.fragmentShader.replace(/vec4 base =[\s\S]*?1\.0 \);/,`
 float t=time;
 float a=sin(p.y*6.+t*3.+sin(p.x*2.+t))+sin(p.x*3.+p.y*4.-t*2.)*.6+sin(p.y*24.+sin(p.x*8.)*2.+t*5.)*.29;
+// Stagger rain impacts on the surface in world space.
+vec2 cell=floor(p*1.5);
+float phase=fract(t*1.8+fract(sin(dot(cell,vec2(17.3,91.4)))*43758.54));
+float ring=length(fract(p*1.5)-.5);
+float ripple=(1.-smoothstep(.0,.045,abs(ring-.46*phase)))*(1.-phase);
+a+=.31*ripple;
 vec2 uv=vUv.xy/vUv.w+vec2(.004*sin(p.x*5.+a),.018*a);
 vec3 refl=texture2D(tDiffuse,uv).rgb;
-gl_FragColor=vec4(mix(vec3(.032,.102,.124)+a*.017,refl,.54)+.19*smoothstep(1.68,1.9,a),1.);`)
+gl_FragColor=vec4(mix(vec3(.032,.102,.124)+a*.017,refl,.54)+.075*ripple+.19*smoothstep(1.68,1.9,a),1.);`)
 flatWater.material=new T.ShaderMaterial({uniforms:mat.uniforms,
 vertexShader:mat.vertexShader,fragmentShader:mat.fragmentShader.replace('texture2D(tDiffuse,uv).rgb','vec3(.17,.25,.35)+a*.025')})
 let boat=group(scene)
@@ -146,9 +152,9 @@ let foam=new T.InstancedMesh(round,new T.MeshBasicMaterial({color:0xd7ffff,trans
 let trail=[],keys={},mode,x,z,v,a,n,t,found=false,alertTime=0,shake=0,clock=0
 try{found=!!localStorage.floodline01}catch{}
 function reset(){
-hits=heading=0;lastHit=-2;boom=8;shake=0;x=0;z=54;v=a=n=t=0;trail=[];kit.visible=true;alertTime=0;$('toast').hidden=true
+hits=heading=0;lastHit=-2;boom=8;shake=0;x=0;z=54;v=a=n=t=0;trail=[];foam.count=0;kit.visible=true;alertTime=0;$('toast').hidden=true
 people.forEach((p,i)=>{scene.attach(p);p.position.set(stops[i][0],1.28,stops[i][1]);p.rotation.set(0,0,0);p.scale.setScalar(1)})
-debris.forEach(d=>{d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0});relic.visible=!found
+debris.forEach(d=>{d.g.rotation.y=0;d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0});relic.visible=!found
 }
 function screen(m){
 mode=m;driveSound(0,false);keys={};$('hud').hidden=m!=='run';$('screen').hidden=m==='run'
@@ -171,7 +177,7 @@ function pause(){if(mode==='run')screen('pause');else if(mode==='pause')screen('
 $('pause').onclick=pause
 onblur=()=>{keys={};if(mode==='run')pause()}
 function key(e){return ({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase()}
-onkeydown=e=>{let k=key(e);if(k===' ')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use()}keys[k]=1}
+onkeydown=e=>{let k=key(e);if(k===' '&&mode==='run')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use()}keys[k]=1}
 onkeyup=e=>keys[key(e)]=0
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onlostpointercapture=()=>keys[b.dataset.k]=0})
 let dist=([X,Z])=>hypot(x-X,z-Z),secret=()=>relic.visible&&dist([57,34])<5
@@ -238,7 +244,7 @@ let last=performance.now()
 function loop(now){
 requestAnimationFrame(loop)
 let dt=Math.min(.08,(now-last)/1000);last=now
-if(mode==='pause')return
+if(mode==='pause'){if(redraw){r.render(scene,cam);redraw=false}return}
 clock+=dt
 if($('quality').value==='Auto'&&!low&&dt>0){
  elapsed+=dt;frames++
@@ -269,7 +275,7 @@ cam.position.set(x-boom*sin(heading),6.1+Math.max(0,7-boom)*.42+shake*sin(clock*
 cam.lookAt(x+sin(heading)*3.7,.6,z-cos(heading)*3.7)}
 rain.position.set(x,-2,z)
 let attr=rainGeo.attributes.position
-for(let i=1;i<pts.length;i+=6){let y=attr.array[i]-dt*22;if(y<0)y+=31;attr.array[i]=y;attr.array[i+3]=y-.54}
+for(let i=1;i<rainGeo.drawRange.count*3;i+=6){let y=attr.array[i]-dt*(18+(i%13));if(y<0)y+=31;attr.array[i]=y;attr.array[i+3]=y-.28-.04*(i%12)}
 attr.needsUpdate=true
 sky.position.copy(cam.position)
 if(__QA__&&window.skipDraw)return
