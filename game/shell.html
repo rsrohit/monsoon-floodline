@@ -4,10 +4,22 @@
 article{width:min(480px,90vw)}small,b,button{font:bold 12px monospace;letter-spacing:1.5px;text-transform:uppercase}small{color:#9af4e4}h1{font:1000 italic clamp(42px,7.8vw,116px)/.89 Arial;letter-spacing:-.075em;margin:22px 0}em{color:#ff712c}p{font:16px/1.5 Arial;max-width:400px;color:#e7f3fa}button,.panel,#label,#hint,#toast{border:1px solid #ffffff40;background:#071e2ddd;color:white;padding:13px;border-radius:9px}button{cursor:pointer;min-height:48px}button:active,button:hover,#go,#use{background:#ff702e;color:#101d27}#go{padding:16px 28px;margin:14px 8px 12px 0;font-size:15px}.panel,#hud button,#label,#hint,#toast{position:absolute}.panel{left:16px;top:16px;line-height:1.8}#pause{right:16px;top:16px}#speed{top:20px;right:78px;left:auto;padding:8px}#label,#hint,#toast,#use{left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}#label{top:15%;color:#ffda83}#hint{bottom:5%;font-size:12px}#toast{top:26%;color:#96ffe1}#use{bottom:23%;z-index:3}#touch{display:none}#touch button{bottom:18px;width:59px;height:58px;font-size:21px}#map{position:absolute;right:16px;top:80px;background:#061b2ccc;border-radius:10px;width:112px}#foot{display:block;color:#c7d3da;font-size:11px;line-height:1.6} [hidden]{display:none!important}
 @media(pointer:coarse),(max-width:760px){#touch{display:block}#hint{bottom:95px;font-size:10px;padding:7px}#map{width:78px;top:62px;right:8px}.panel{top:8px;left:8px;padding:7px;font-size:11px}#speed{right:61px;top:10px;font-size:10px}#pause{top:6px;right:6px}#label{top:20%;font-size:11px;padding:8px}#toast{top:32%;font-size:11px}#use{bottom:32%}#screen{background:linear-gradient(90deg,#031723cd,#03172333)}p{font-size:14px}small,b{font-size:10px}}
 @media(max-height:520px){h1{font-size:40px;margin:9px 0}p{margin:6px 0}#go{margin:4px 8px 4px 0}#label{top:6%}#hint{bottom:6%;max-width:40%;white-space:normal}#use{bottom:20%}}
+
+#pause:before{content:"";display:inline-block;width:6px;height:15px;border-inline:4px solid white;vertical-align:middle}
+#settings{display:flex;align-items:center;gap:10px;margin-top:16px;font:12px monospace}
+#settings>*{accent-color:coral}select{background:#17303e;color:white;border:1px solid #779796;padding:9px;border-radius:7px}
+#volume{width:min(22vw,110px)}#mute{min-height:38px;padding:8px}
+#screen{overflow:auto}article{margin:auto 0}
+#label{border-bottom:2px solid #ffac42}
+@media(max-height:480px){#settings{margin-top:5px}#screen{padding:8px 4vw}#foot{font-size:9px}#toast{top:25%}}
 </style>
-<div id=hud hidden><div class=panel><small>01 / FIRST RESPONSE</small><br><span id=obj></span><br><b id=stats></b></div><div class=panel id=speed></div><button id=pause>Ⅱ</button>
+<div id=hud hidden><div class=panel><small>01 / FIRST RESPONSE</small><br><span id=obj></span><br><b id=stats></b></div><div class=panel id=speed></div><button id=pause aria-label="Pause game"></button>
 <svg id=map viewBox="-11 -11 72 82"><path d="M0 0H50V60H0Z" stroke="#507585" stroke-width="13" fill="none"/><circle id=goal r=3 fill="#ffab42"/><path id=me fill="white" d="M0 -5L3 4 0 2 -3 4Z"/></svg>
 <div id=label></div><div id=hint></div><div id=toast hidden></div><button id=use hidden></button>
 <div id=touch><button data-k=a style="left:12px">◀</button><button data-k=d style="left:78px">▶</button><button data-k=s style="right:78px">▼</button><button data-k=w style="right:12px">▲</button><button data-k=" " style="right:12px;bottom:83px;font-size:10px">BRAKE</button></div></div>
-<div id=screen><article><small id=tag></small><h1 id=title></h1><p id=copy></p><button id=go></button><button id=retry hidden>Restart</button><b id=foot></b></article></div>
-<script>/*GAME*/</script></html>
+<div id=screen><article><small id=tag></small><h1 id=title></h1><p id=copy></p><button id=go></button><button id=retry hidden>Restart</button><b id=foot></b><div id=settings><button id=mute aria-pressed=false>Mute</button><input type=range id=volume aria-label="Volume" value=55><select id=quality aria-label="Visual quality"><option>Auto</option><option>Low</option><option>High</option></select></div></article></div>
+<script>
+function fallback(){document.getElementById('hud').hidden=true;const el=document.getElementById('screen');el.hidden=false;el.innerHTML='<article><small>VARUNA CITY</small><h1>MONSOON</h1><p>3D graphics unavailable. Enable hardware acceleration or try a WebGL browser, then reload.</p><button onclick="location.reload()">Retry</button></article>'}
+const probe=document.createElement('canvas')
+if(probe.getContext('webgl2')||probe.getContext('webgl')){ /*GAME*/
+}else fallback()</script></html>

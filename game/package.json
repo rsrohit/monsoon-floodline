@@ -1,1 +1,15 @@
-{"name":"monsoon-floodline","private":true,"scripts":{"build":"node build.cjs","test":"node route.cjs"},"dependencies":{"three":"0.160.0"},"devDependencies":{"esbuild":"0.28.2","playwright":"1.66.1"}}
+{
+  "name": "monsoon-floodline",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "npm run build && node build.cjs --qa && node route.cjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}

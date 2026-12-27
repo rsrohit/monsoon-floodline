@@ -2,7 +2,7 @@
 
 A cinematic 3D browser-based rescue adventure set in **Varuna City**, a fictional Indian metropolis overwhelmed by a catastrophic monsoon.
 
-> **Development status:** V0.1 playable prototype. The first mission, WakeShift, and the first optional secret are implemented. The remaining missions, expanded city, and full discovery collection are planned.
+> **Development status:** V0.2 cinematic gameplay candidate. The first mission, WakeShift, and the first optional secret are implemented. The remaining missions, expanded city, and full discovery collection are planned.
 
 ## The game
 
@@ -39,11 +39,11 @@ A hidden discovery trail runs beneath the rescue story. Collectible clues gradua
 
 ## Technology direction
 
-The V0.1 browser build uses Three.js/WebGL, esbuild, custom arcade boat physics, and responsive HTML/CSS interface controls. Playwright is used for automated walkthroughs.
+The V0.2 browser build uses Three.js/WebGL, esbuild, custom arcade boat physics, and responsive HTML/CSS interface controls. Playwright is used for automated walkthroughs.
 
 ## Project status
 
-The source of truth is this repository. V0.1 is preserved in Git history. It was built from the supplied game sources and the first mission was completed in a Chromium test. Mobile touch acceleration and both mobile orientations were checked using emulation; real-device performance and a complete mobile walkthrough remain unverified.
+V0.2 adds dusk lighting, procedural audio, a speed-sensitive chase camera and quality settings. First Response is playable from start to evacuation with keyboard or touch. Automated Chrome walkthroughs cover both input modes. Physical phone performance and browser compatibility still need validation. See [changes and QA results](CHANGELOG.md).
 
 ### Run locally
 
@@ -55,7 +55,7 @@ npm ci
 npm run build
 ```
 
-Open `outputs/Floodline.html` from the repository root in a WebGL-capable browser. The build bundles the runtime into a standalone HTML file. See [the original V0.1 instructions](game/README.md) for controls and existing test commands (Chrome required). No public hosted game URL is available yet.
+Open `outputs/Floodline.html` from the repository root in a WebGL-capable browser. The build bundles the runtime into a standalone HTML file. See [game instructions](game/README.md) for controls and existing test commands (Chrome required). No public hosted game URL is available yet.
 
 See:
 - [Game design](docs/GAME_DESIGN.md)

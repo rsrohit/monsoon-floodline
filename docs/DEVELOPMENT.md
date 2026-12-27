@@ -2,7 +2,7 @@
 
 ## Current phase
 
-V0.1 is the first playable prototype. The original source archive's eight files live under `game/`, unchanged. A dependency lockfile was generated during the baseline build and included for reproducibility.
+V0.2 builds on the V0.1 baseline cab3c40. A dependency lockfile was generated during the baseline build and included for reproducibility.
 
 The source of truth is the GitHub repository; use it for future development rather than passing ZIP files between conversations.
 
@@ -16,13 +16,14 @@ npm ci
 npm run build
 ```
 
-The standalone output is `../outputs/Floodline.html` relative to the game directory. The existing scripts `npm test`, `node test.cjs`, and `node extra.cjs` use Playwright and require Google Chrome. These scripts are timed walkthroughs and screenshots, not a comprehensive assertion-based test suite.
+The standalone output is `../outputs/Floodline.html` relative to the game directory. The existing scripts `npm test`, `node test.cjs`, and `node extra.cjs` use Playwright and require Google Chrome. Run npm test for production smoke checks and deterministic assertions against a separate QA.html. The QA build exposes a state reader and permits drawing to be skipped during accelerated simulation. Never deploy QA.html. The two older standalone scripts remain supplemental captures and logs. Set GAME_URL to an existing hosted page to run the production smoke check against that URL. The deterministic mission tests always use local QA.html.
 
 ## Current layout
 
 ```text
 game/
   game.js              # Three.js scene, boat controls, physics, objectives, secrets
+  sound.js             # Web Audio effects and mixer
   shell.html           # menus, HUD, touch controls
   build.cjs            # standalone HTML bundle
   route.cjs            # deterministic keyboard walkthrough
@@ -53,12 +54,10 @@ docs/
 5. Review the changes and record actual results and remaining limitations before merging.
 6. Update instructions and publish a public playable link after release validation.
 
-## Next milestone: V0.2
+## Next milestone — V0.3
 
-Improve the cinematic visual direction, camera, boat feel, scoring and touch experience. Add sound and robust WebGL fallback where feasible; preserve existing mission behavior and discovery persistence. Strengthen Playwright tests with assertions and assess actual device performance.
-
-Later milestones expand the city, add the remaining rescue missions, complete the optional discovery trail, and prepare the public competition build. The early clues remain cryptic; the final ASTRA CORE reveal is unmistakable.
+Validate V0.2 on real phones and tune the two-minute timer with new players. Expand the city with current-driven routes and additional rescue missions. See CHANGELOG.md for regression coverage and remaining release work.
 
 ## Licensing
 
-Project-authored code is MIT licensed. Preserve third-party license notices and credit any new assets. Do not commit credentials, dependency directories or temporary build/test artifacts.
+Project code and original procedural geometry, shaders and Web Audio synthesis are MIT licensed. Three.js 0.160.0 and its Reflector helper are MIT licensed. The standalone build embeds both notices. Fonts are provided by the browser. No external art or recordings are bundled. Development tools are esbuild (MIT) and Playwright (Apache-2.0).
