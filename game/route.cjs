@@ -62,7 +62,7 @@ async function run(){
    await step(ms)
    if(touch)await send([]);else await p.keyboard.up(k===' '?'Space':k)
   }
-  const interact=()=>touch?p.locator('#use').boundingBox().then(b=>p.touchscreen.tap(b.x+10,b.y+10)):p.keyboard.press('e')
+  const interact=()=>touch?p.locator('#use').boundingBox().then(b=>p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)):p.keyboard.press('e')
   async function launch(){
    assert.equal((await state()).mode,'start')
    await click('go');assert.equal((await state()).mode,'brief')
@@ -124,6 +124,57 @@ async function run(){
    await p.reload();assert((await state()).found)
    console.log('Signal persistence and pickup suppression OK')
   }
+  async function selectMission(i){
+   await p.reload()
+   await p.evaluate(i=>document.querySelectorAll('#choices button')[i].click(),i)
+   await launch()
+   assert.equal((await state()).mission,i)
+  }
+  async function stop(ms){
+   await drive('w',ms);await drive(' ',850)
+   const s=await state()
+   console.log(s.mission,s.n,s.x.toFixed(1),s.z.toFixed(1),await p.innerText('#label'))
+   assert(await p.isVisible('#use'))
+   await interact();await step(80)
+  }
+  await selectMission(1)
+  await stop(2370)
+  assert((await state()).kit)
+  await drive('d',935)
+  await p.evaluate(()=>advance(1,true))
+  await p.screenshot({path:'../outputs/river-'+touch+'.jpg'})
+  await drive('w',1480)
+  await p.evaluate(()=>advance(1,true))
+  await p.screenshot({path:'../outputs/channel-'+touch+'.jpg'})
+  await stop(4319)
+  assert((await state()).crates.slice(8,13).some((c,i)=>Math.abs(c[2]-(26+i*2))>1))
+
+  assert(!(await state()).kit)
+  await drive('d',1870)
+  await stop(3500)
+  assert.equal((await state()).mode,'win')
+  await click('next');await click('go');await step(1)
+  assert.equal((await state()).mission,2)
+  for(const [i,ms] of [4750,4150,5250,4150,2750,4750,2750,4150].entries()){
+   if(i)await drive('d',935)
+   await stop(ms)
+  }
+  assert.equal((await state()).mode,'win')
+  assert((await state()).level>0.15)
+  assert.equal(await p.evaluate(()=>localStorage.floodlineWins),'7')
+  await p.reload()
+  assert.equal(await p.evaluate(()=>[...document.querySelectorAll('#choices button')].filter(b=>b.textContent.includes('✓')).length),3)
+  if(!touch){
+   await selectMission(1)
+   await stop(2370)
+   await drive('w',2800);await drive(' ',850)
+   await drive('d',935);await drive('w',4150);await drive(' ',850)
+   await drive('d',935);await stop(2780)
+   assert.equal((await state()).n,2)
+   await drive('d',935);await stop(4000)
+   assert.equal((await state()).mode,'win')
+  }
+
   await p.close()
  }
  assert.deepEqual(errors,[])
