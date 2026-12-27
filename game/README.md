@@ -2,7 +2,12 @@
 
 Open Floodline.html in a WebGL browser. The full game runs offline. On mobile, serve this file through a static web host if the device opens local HTML in a preview.
 
-Use W/S for throttle and reverse, A/D to turn, Space to brake and hold station, E to interact and P to pause. Arrow keys also work. Touch controls appear on phones. Approach each amber beacon, brake below 11 km/h within 8 metres and board. The clinic pickup also delivers your medical kit. Turn right at each pickup. Keep accelerating through the line of crates to shift them aside. Return to the green flag and interact. Finish within 2 minutes. Earn 3,500 for evacuation, 20 per whole second remaining and up to 500 for handling. Each hard impact removes 100 from the handling bonus. Use Pause to change volume, mute or choose Auto, Low or High graphics. Auto steps down after a slow sampling window. Low skips the reflection pass.
+Use W/S for throttle and reverse, A/D to turn, Space to brake and hold station, E to interact and P to pause. Arrow keys also work. Touch controls appear on phones. Approach each amber beacon, brake below 11 km/h within 8 metres and board. The clinic pickup also delivers your medical kit. In First Response turn right at each pickup. Keep accelerating through the line of crates to shift them aside. Return to the green flag and interact. Finish First Response within 2 minutes. Earn 3,500 for evacuation, 20 per whole second remaining and up to 500 for handling. Each hard impact removes 100 from the handling bonus. Use Pause to change volume, mute or choose Auto, Low or High graphics. Auto steps down after a slow sampling window. Low skips the reflection pass.
+
+Select any mission from the title screen. Next mission advances after a win. Check marks record completed missions in this browser.
+
+- The Current (80 seconds) starts with an empty boat. Load medicine at the west pier, deliver at the east hospital and return west. Stay on the throttle through the crates under the bridge or use the outer loop. Brake to resist drift.
+- Last Light (150 seconds) requires two runs. Pick up three residents and dock at High Ground. Collect the second group at the pier, hospital and school and dock again. Visibility drops and the cross-channel current strengthens as the water rises.
 
 One optional signal can be scanned nearby while stopped. Progress is stored locally where browser storage is available.
 

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-V0.2 builds on the V0.1 baseline cab3c40. A dependency lockfile was generated during the baseline build and included for reproducibility.
+V0.3 builds on the V0.2 squash merge 9db78b2. A dependency lockfile was generated during the baseline build and included for reproducibility.
 
 The source of truth is the GitHub repository; use it for future development rather than passing ZIP files between conversations.
 
@@ -23,6 +23,7 @@ The standalone output is `../outputs/Floodline.html` relative to the game direct
 ```text
 game/
   game.js              # Three.js scene, boat controls, physics, objectives, secrets
+  missions.js          # dock coordinates, ordered routes, timers and canal flow
   sound.js             # Web Audio effects and mixer
   shell.html           # menus, HUD, touch controls
   build.cjs            # standalone HTML bundle
@@ -54,9 +55,9 @@ docs/
 5. Review the changes and record actual results and remaining limitations before merging.
 6. Update instructions and publish a public playable link after release validation.
 
-## Next milestone — V0.3
+## Next milestone — V0.4
 
-Validate V0.2 on real phones and tune the two-minute timer with new players. Expand the city with current-driven routes and additional rescue missions. See CHANGELOG.md for regression coverage and remaining release work.
+Expand the discovery system. Preserve floodline01 and keep mission completion flags (floodlineWins) independent of discovery rewards. Validate real-device performance and tune timers with new players.
 
 ## Licensing
 
