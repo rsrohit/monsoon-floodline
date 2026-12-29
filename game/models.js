@@ -9,7 +9,7 @@ function group(parent,x=0,y=0,z=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
 }
 // Bake individual parts into one colored surface per rigid joint.
-function parts(parent,material=finish){
+function parts(parent,material=finish,simple=false){
  const list=[]
  function add(geo,c,x=0,y=0,z=0){
   if(geo.index)geo=geo.toNonIndexed()
@@ -19,7 +19,7 @@ function parts(parent,material=finish){
   list.push(geo)
  }
  return {
-  box(x,y,z,w,h,d,c,r=.025,tilt=0){add(new RoundedBoxGeometry(w,h,d,1,r).rotateX(tilt),c,x,y,z)},
+  box(x,y,z,w,h,d,c,r=.025,tilt=0){add((simple?new T.BoxGeometry(w,h,d):new RoundedBoxGeometry(w,h,d,1,r)).rotateX(tilt),c,x,y,z)},
   oval(x,y,z,w,h,d,c){add(new T.SphereGeometry(1,12,8).scale(w,h,d),c,x,y,z)},
   tube(path,r,c,segs=16){add(new T.TubeGeometry(new T.CatmullRomCurve3(path.map(p=>new V(...p))),segs,r,r>.15?24:8,false),c)},
   ring(x,y,z,r,t,c,rot=0){add(new T.TorusGeometry(r,t,10,40).rotateX(rot),c,x,y,z)},
@@ -203,7 +203,9 @@ export function human(parent,index,pilot=false){
  return g
 }
 
-export function car(parent,color){
+export function car(parent,color,index){
+ if(index%3===1)color=0xb3bfc4
+ if(index%3===2)color=0x425864
  const b=parts(parent)
  b.box(0,.01,0,2.08,.79,4.52,color,.22)
  b.box(0,.5,.15,1.87,.93,2.49,0x132633,.3)
@@ -219,7 +221,65 @@ export function car(parent,color){
   b.box(k*.73,.23,-2.235,.45,.19,.09,white)
   b.box(k*.79,.59,-1.17,.05,.71,.05,rubber,.015,.61)
  }
+ if(index%3===0){
+  b.box(0,1.106,.13,.59,.196,.3,0xe7ad22,.04)
+  patch(parent,'TAXI',0,1.105,.285,.48,.146,'#ffb933','#1a1612')
+  for(let j=-4;j<=4;j++)b.box(j*.16,1.01,.61,.154,.025,.16,j%2?white:black)
+ }else{
+  for(let k of [-1,1])b.rod([k*.68,1.053,-.71],[k*.68,1.053,.95],.047,metal)
+  for(let k of [-1,1])b.rod([-.74,1.095,k*.64],[.74,1.095,k*.64],.033,black)
+ }
+ b.rod([-.6,1,.75],[-.6,1.47,1.1],.016,black)
+ for(let k of [-1,1]){
+  b.rod([k*.61,.44,1.56],[k*.17,.53,1.51],.018,black)
+  b.box(k*.92,.368,.12,.06,.05,2.61,metal)
+ }
  b.box(0,.2,2.27,.52,.16,.025,0xffcc45)
  b.box(0,.16,-2.27,.89,.21,.04,black)
+ b.bake()
+}
+
+// Small street-level props share a single rigid mesh at each landing.
+export function landing(g){
+ const b=parts(g,finish,true)
+ for(const k of [-1,1]){
+  const x=k*1.64
+  b.rod([x,0,2.05],[x,1.58,2.05],.092,black)
+  b.rod([x,1.27,2.05],[x,1.48,2.05],.1,0xffbc27)
+  b.ring(x,.78,2.14,.31,.115,rubber)
+  b.rod([x,1.1,2.2],[x,1.48,2.03],.026,0xb9905b)
+  b.rod([x,1.58,2.05],[x,1.65,2.05],.123,metal)
+  for(let j=0;j<6;j++)b.box(k*(.52+j*.18),1.14,2.158,.086,.157,.025,j%2?black:0xffb234,.002)
+  b.rod([k*.36,-.1,2.19],[k*.36,1.45,2.19],.033,metal)
+ }
+ for(let i=0;i<5;i++)b.rod([-.36,.16+i*.29,2.19],[.36,.16+i*.29,2.19],.035,metal)
+ for(let j=0;j<9;j++){
+  const x=-1.65+j*.23
+  b.box(x,1.43,-1.52,.28,.28,.48,0x91795a,.1)
+ }
+ b.bake()
+}
+export function cargoBox(g,index){
+ const b=parts(g,cloth,true)
+ const wood=[0x934e22,0x79502e,0xb06c35,0x97643b]
+ b.box(0,-.07,0,1.49,1.08,1.49,0x3c2416)
+ for(let j=0;j<6;j++){
+  const x=(j-2.5)*.246
+  b.box(x,.489,0,.238,.055,1.49,wood[(j+index)%4],.004)
+  for(const k of [-1,1]){
+   b.box(x,-.015,k*.757,.238,1.03,.036,wood[(j+index)%4],.003)
+   b.box(k*.757,-.015,x,.036,1.03,.238,wood[(j+index+1)%4],.003)
+  }
+ }
+ for(const k of [-1,1]){
+  b.box(0,.438,k*.788,1.6,.125,.075,0x78401b)
+  b.box(k*.788,.438,0,.075,.125,1.6,0x78401b)
+  b.box(0,-.04,k*.79,1.58,.23,.04,0x492814)
+  b.box(k*.79,-.04,0,.04,.23,1.58,0x492814)
+  b.box(k*.51,.524,0,.071,.033,1.68,black)
+  for(const j of [-1,1])b.box(k*.51,0,j*.83,.071,1.05,.03,black)
+ }
+ b.box(.04,.524,.17,.48,.02,.31,0xd8bf95,.001)
+ for(let i=0;i<5;i++)b.box(.038,.536,.08+.028*i,.35-i*.02,.006,.013,black,.001)
  b.bake()
 }
