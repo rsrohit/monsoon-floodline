@@ -1,0 +1,17 @@
+*{box-sizing:border-box}body{margin:0;background:#071620;color:#fff;font:17px/1.55 Arial,sans-serif}
+.wrap{width:min(88%,1180px);margin:auto;padding:clamp(44px,6vw,98px) 0}
+header{background:linear-gradient(90deg,#06131ef7,#06131ea8 43%,transparent 75%),linear-gradient(0deg,#071620,transparent 30%),url(varuna.jpg) center 62%/cover;min-height: min(80vh,760px);display:flex}
+small,aside{font:700 13px/1.6 monospace;color:#9de1da;letter-spacing:1.6px}aside{display:inline;color:#c3d2dc;letter-spacing:0;font-weight:400}
+h1,h2{font:bold italic clamp(50px,8.6vw,120px)/.89 Arial,sans-serif;letter-spacing:-.065em;margin:28px 0}em{color:#ff772f}
+h2{font-size:clamp(32px,3vw,51px);letter-spacing:-.045em;line-height:1.05;margin:14px 0}
+p{max-width:72ch;color:#c7d6df}header p{font-size:clamp(18px,1.65vw,23px);max-width:39ch;color:white}
+nav{display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 16px}
+a{color:#9de1da;font-weight:bold;font-size:15px;text-underline-offset:4px}
+nav a{padding:15px 24px;background:#061a28cb;color:white;border:1px solid #ffffff70;border-radius:7px;text-decoration:none}
+.play{color:#081822;background:#ff772f;border-color:transparent}
+nav a:hover,nav a:focus-visible{background:white;color:#071620}
+.grid{display:grid;grid-template-columns:1fr 1.24fr;align-items:center;gap:6%}
+.more{border-top:1px solid #ffffff29}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin:16px 0}
+.film{max-width:980px}
+@media(max-width:800px){.grid{display:block}.grid>div+div{margin-top:38px}header{background:linear-gradient(0deg,#071620 6%,#071620ed 49%,transparent 76%),url(varuna.jpg) 84% top/auto 55% no-repeat}header .wrap{padding-top:32vh}h1{font-size:15vw}nav a{padding:13px 15px;font-size:14px}nav{gap:8px}}
