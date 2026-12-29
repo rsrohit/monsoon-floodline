@@ -35,7 +35,7 @@ async function run(){
  await prod.click('#prefs')
  assert(await prod.isDisabled('#difficulty'))
  await prod.check('#contrast');await prod.check('#motion')
- await prod.selectOption('#steering','75');await prod.fill('#effects','35')
+ await prod.selectOption('#follow','6');await prod.selectOption('#steering','75');await prod.fill('#effects','35')
  await prod.click('#done')
  await prod.reload()
  assert.equal(await prod.inputValue('#volume'),'30')
@@ -45,6 +45,7 @@ async function run(){
  assert(await prod.isChecked('#motion')&&await prod.isChecked('#contrast'))
  assert.equal(await prod.inputValue('#effects'),'35')
  assert.equal(await prod.inputValue('#steering'),'75')
+ assert.equal(await prod.inputValue('#follow'),'6')
  await prod.setViewportSize({width:375,height:667})
  await prod.screenshot({path:'../outputs/options.jpg'})
  await prod.keyboard.press('Escape')
@@ -138,6 +139,9 @@ async function run(){
     await drive('w',ms);await drive(' ',850);await interact();await drive('d',935)
    }
    await drive('w',3450);await drive(' ',900);await drive('a',935);await drive('w',910);await drive(' ',900)
+   assert.equal((await state()).site,'Radio mast')
+   await p.evaluate(()=>advance(1,true))
+   await p.screenshot({path:'../outputs/radio.jpg'})
    await interact();assert((await state()).found)
    await step(80);assert(!await p.isVisible('#use'))
    await interact();assert.equal(await p.evaluate(()=>localStorage.floodline01),'1')
@@ -206,6 +210,11 @@ async function run(){
    }
    async function scan(id){
     const s=await state()
+    assert.equal(s.site,['','Radio mast','Pump room','Switchboard','Relay dish','Archive','Tide clock','Flood siren','Bridge array'][id])
+    if(id===2||id===4||id===6){
+     await p.evaluate(()=>advance(1,true))
+     await p.screenshot({path:'../outputs/site-'+id+'.jpg'})
+    }
     console.log('Scan',id,s.x.toFixed(2),s.z.toFixed(2),await p.textContent('#meter'))
     await p.keyboard.press('q')
     await step(80)
@@ -231,6 +240,11 @@ async function run(){
    assert.equal((await state()).t,frozen)
    assert.equal(await p.textContent('#identity'),'GPT-6.3 Astra')
    await p.screenshot({path:'../outputs/core.jpg'})
+   await p.setViewportSize({width:390,height:844})
+   await p.evaluate(()=>{window.dispatchEvent(new Event('resize'));advance(16,true)})
+   await p.screenshot({path:'../outputs/core-mobile.jpg'})
+   assert(await p.isVisible('#returnGame'))
+   assert.equal((await state()).t,frozen)
    await click('returnGame');assert.equal((await state()).mode,'run')
    await p.reload();await click('log')
    assert.match(await p.innerText('#summary'),/1200 XP.*Astra Legend/i)
