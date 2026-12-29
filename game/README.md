@@ -9,7 +9,9 @@ Select any mission from the title screen. Next mission advances after a win. Che
 - The Current (80 seconds) starts with an empty boat. Load medicine at the west pier, deliver at the east hospital and return west. Stay on the throttle through the crates under the bridge or use the outer loop. Brake to resist drift.
 - Last Light (150 seconds) requires two runs. Pick up three residents and dock at High Ground. Collect the second group at the pier, hospital and school and dock again. Visibility drops and the cross-channel current strengthens as the water rises.
 
-One optional signal can be scanned nearby while stopped. Progress is stored locally where browser storage is available.
+Open Signals from the title or pause screen. Expand a row for a clue. Slow within 5 m of a signal and follow any heading or debris prompt. North is up on the map. Press Q or tap the detector to scan. E prioritizes rescue actions. The final signal requires the other seven. Each pair unlocks a rank and a cosmetic wake color.
+
+Progress uses local browser storage. Use the same browser profile and origin to retain progress. Separate local HTML files may have separate storage. Session-only play works when storage is unavailable.
 
 ## Development
 
