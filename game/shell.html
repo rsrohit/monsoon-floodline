@@ -16,12 +16,30 @@ article{width:min(480px,90vw)}small,b,button{font:bold 12px monospace;letter-spa
 #choices [aria-pressed=true],#next{border-color:coral;color:#ff9960;background:#122332}
 #menu,#retry,#next{margin:3px 5px 5px 0}
 @media(max-width:520px){#toast{max-width:92vw;white-space:normal;width:max-content}#hint{max-width:60vw;white-space:normal}#stats{letter-spacing:0}}
+
+#meter{left:50%;transform:translateX(-50%);top:36%;color:#b5fff7;font-size:11px;max-width:66%;padding:7px;min-height:40px}
+#meter:disabled{pointer-events:none;background:#062532dd}
+#archive{color:white;background:#0b2230;border:1px solid #52898c;border-radius:14px;width:min(500px,94vw);max-height:92dvh;padding:20px;overflow:auto}
+#archive,#archive *{touch-action:pan-y}
+#archive::backdrop{background:#03121ddb}
+#archive h2{margin:0 0 6px}#closeLog{float:right}
+#entries{clear:both;padding:10px 0}
+details{border-top:1px solid #365460;font:14px/1.5 Arial;color:#dbe9ee;padding:6px 0}
+summary{font:bold 13px monospace;cursor:pointer;padding:6px}
+#reveal{position:absolute;inset:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6vh;background:linear-gradient(#052031cc,transparent 30%,transparent 48%,#031623ed)}
+#identity{font-size:clamp(24px,6vw,76px);letter-spacing:-.04em;color:#ffe7ad;margin:14px 0}
+#log{padding:8px;font-size:10px}
+@media(max-height:520px){#meter{top:39%;left:76%;max-width:36%}#screen,#screen *{touch-action:pan-y}#screen{align-items:flex-start}}
+#message{font:italic 16px/1.4 Georgia;margin:0 12px 14px;max-width:460px}
+@media(max-height:520px){#identity{font-size:24px;margin:5px}#message{font-size:12px;margin-bottom:5px}#reveal{padding-bottom:2vh}}
 </style>
 <div id=hud hidden><div class=panel><small id=mission>01 / FIRST RESPONSE</small><br><span id=obj></span><br><b id=stats></b></div><div class=panel id=speed></div><button id=pause aria-label="Pause game"></button>
 <svg id=map viewBox="-11 -11 72 82"><path d="M0 0H50V60H0ZM0 30H50" stroke="#507585" stroke-width="13" fill="none"/><circle id=goal r=3 fill="#ffab42"/><path id=me fill="white" d="M0 -5L3 4 0 2 -3 4Z"/></svg>
 <div id=label></div><div id=hint></div><div id=toast hidden></div><button id=use hidden></button>
-<div id=touch><button data-k=a style="left:12px">◀</button><button data-k=d style="left:78px">▶</button><button data-k=s style="right:78px">▼</button><button data-k=w style="right:12px">▲</button><button data-k=" " style="right:12px;bottom:83px;font-size:10px">BRAKE</button></div></div>
-<div id=screen><article><small id=tag></small><h1 id=title></h1><p id=copy></p><nav id=choices aria-label="Missions"></nav><button id=go></button><button id=retry hidden>Restart</button><button id=menu hidden>Missions</button><button id=next hidden>Next mission →</button><b id=foot></b><div id=settings><button id=mute aria-pressed=false>Mute</button><input type=range id=volume aria-label="Volume" value=55><select id=quality aria-label="Visual quality"><option>Auto</option><option>Low</option><option>High</option></select></div></article></div>
+<button id=meter hidden></button><div id=touch><button data-k=a style="left:12px">◀</button><button data-k=d style="left:78px">▶</button><button data-k=s style="right:78px">▼</button><button data-k=w style="right:12px">▲</button><button data-k=" " style="right:12px;bottom:83px;font-size:10px">BRAKE</button></div></div>
+<div id=screen><article><small id=tag></small><h1 id=title></h1><p id=copy></p><nav id=choices aria-label="Missions"></nav><button id=go></button><button id=retry hidden>Restart</button><button id=menu hidden>Missions</button><button id=next hidden>Next mission →</button><button id=log>◆ Signals</button><b id=foot></b><div id=settings><button id=mute aria-pressed=false>Mute</button><input type=range id=volume aria-label="Volume" value=55><select id=quality aria-label="Visual quality"><option>Auto</option><option>Low</option><option>High</option></select></div></article></div>
+<dialog id=archive><button id=closeLog>Close</button><h2>ASTRA SECRETS</h2><small id=summary></small><div id=entries></div>Wake color <select id=wake aria-label="Wake color"></select></dialog>
+<div id=reveal hidden><small id=ending></small><strong id=identity></strong><div id=message></div><button id=returnGame>Return to boat</button></div>
 <script>
 function fallback(){document.getElementById('hud').hidden=true;const el=document.getElementById('screen');el.hidden=false;el.innerHTML='<article><small>VARUNA CITY</small><h1>MONSOON</h1><p>3D graphics unavailable. Enable hardware acceleration or try a WebGL browser, then reload.</p><button onclick="location.reload()">Retry</button></article>'}
 const probe=document.createElement('canvas')

@@ -1,3 +1,4 @@
+import {createArchive} from './astra.js'
 import {startSound,driveSound,cue} from './sound.js'
 import {missions,docks,river} from './missions.js'
 let mission=0,duration=120,stops=[],completed=0
@@ -179,14 +180,23 @@ let debris=[[-3,24],[0,24],[3,24],[22,2],[50,30],[35,59],[-4,41],[53,17],[17,26]
 let g=group(scene);box(g,0,0,0,1.65,1.19,1.65,0x955629)
 for(let k of [-.53,.53]){box(g,k,0,0,.14,1.24,1.7,0x422e22);box(g,0,0,k,1.7,1.24,.14,0x422e22)}
 return {g,x,z}})
-let relic=group(scene,57,0,34);let gem=new T.Mesh(new T.OctahedronGeometry(.7),new T.MeshBasicMaterial({color:0x62ffef,wireframe:true}));relic.add(gem);box(relic,0,0,0,.45,.45,.45,0x2affef)
 let rainGeo=new T.BufferGeometry,pts=[]
 for(let i=0;i<3400;i++){let x=rand()*48-24,y=rand()*31,z=rand()*48-24;pts.push(x,y,z,x+.07,y-.54,z)}
 rainGeo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
 let rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xdffaff,transparent:true,opacity:.32}));scene.add(rain)
 let foam=new T.InstancedMesh(round,new T.MeshBasicMaterial({color:0xd7ffff,transparent:true,opacity:.55}),180),dummy=new T.Object3D;scene.add(foam)
-let trail=[],keys={},mode,x,z,v,a,n,t,found=false,alertTime=0,shake=0,clock=0
-try{found=!!localStorage.floodline01}catch{}
+let trail=[],keys={},mode,x,z,v,a,n,t,alertTime=0,shake=0,clock=0
+const archive=createArchive(scene,foam,sign)
+$('log').onclick=archive.open
+$('closeLog').onclick=()=>$('archive').close()
+$('meter').onclick=scanEcho
+$('returnGame').onclick=()=>{archive.finish();screen('run')}
+function scanEcho(){
+ if(mode!=='run'||!archive.canScan())return
+ const message=archive.collect()
+ if(message)notify(message)
+ if(!$('reveal').hidden){mode='core';keys={};$('hud').hidden=true;driveSound(0,false)}
+}
 function reset(){
 duration=missions[mission].seconds
 stops=missions[mission].route.map(i=>docks[i])
@@ -200,7 +210,7 @@ people.forEach((p,i)=>{
  p.position.set(stops[i][0]+(i===6?1:0),1.28,stops[i][1])
  p.rotation.set(0,0,0);p.scale.setScalar(1)
 })
-debris.forEach(d=>{d.g.rotation.y=0;d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0});relic.visible=!found
+debris.forEach(d=>{d.g.rotation.y=0;d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0})
 }
 function screen(m){
 mode=m;driveSound(0,false);keys={};$('hud').hidden=m!=='run';$('screen').hidden=m==='run'
@@ -231,7 +241,7 @@ win:[current.name+' / COMPLETE',cargo()?'KIT<br><em>DELIVERED</em>':'ALL<br><em>
 fail:[current.name+' / TIME UP','SURGE<br><em>ARRIVED</em>',count()+' · Mission incomplete.','Try again']
 }[m]
 $('tag').textContent=tag;$('title').innerHTML=title;$('copy').innerHTML=copy;$('go').textContent=btn;$('retry').hidden=m!=='pause'
-$('foot').textContent=(matchMedia('(pointer:coarse)').matches?'◀ ▶ steer   ▲ throttle   ▼ reverse   Ⅱ pause':'WASD / arrows · Space brake · E interact · P pause')+(found?'  /  ASTRA SECRETS  1 of 8':'')
+$('foot').textContent=(matchMedia('(pointer:coarse)').matches?'◀ ▶ steer   ▲ throttle   ▼ reverse   Ⅱ pause':'WASD / arrows · Space brake · E interact · P pause')
 }
 function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 function launch(){reset();screen('run')}
@@ -243,16 +253,15 @@ function pause(){if(mode==='run')screen('pause');else if(mode==='pause')screen('
 $('pause').onclick=pause
 onblur=()=>{keys={};if(mode==='run')pause()}
 function key(e){return ({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase()}
-onkeydown=e=>{let k=key(e);if(k===' '&&mode==='run')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use()}keys[k]=1}
+onkeydown=e=>{if($('archive').open)return;let k=key(e);if(k===' '&&mode==='run')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use();if(k==='q')scanEcho()}keys[k]=1}
 onkeyup=e=>keys[key(e)]=0
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onlostpointercapture=()=>keys[b.dataset.k]=0})
-let dist=([X,Z])=>hypot(x-X,z-Z),secret=()=>relic.visible&&dist([57,34])<5
+let dist=([X,Z])=>hypot(x-X,z-Z),secret=()=>archive.canScan()
 function notify(s){$('toast').textContent=s;$('toast').hidden=false;alertTime=4}
 $("use").onclick=use
 function use(){
 if(mode!=='run'||abs(v)>3)return
-if(secret()&&dist(stops[n])>8){cue(330,1320,.6);relic.visible=false;found=true;try{localStorage.floodline01='1'}catch{}notify('◆ ASTRA SECRETS 01 · First signal // Awake');return}
-if(dist(stops[n])>8)return
+if(dist(stops[n])>8)return scanEcho()
 const last=n===stops.length-1
 cue(490,last?1560:840)
 if(last){screen('win');return}
@@ -309,6 +318,7 @@ foam.count=trail.length;foam.instanceMatrix.needsUpdate=true;foam.frustumCulled=
 $('toast').hidden=(alertTime-=dt)<=0
 }
 function hud(){
+archive.update(x,z,v,a,debris,clock)
 let s=stops[n],d=dist(s),angle=Math.atan2(s[0]-x,z-s[1])-a,near=d<=8||secret()
 const scan=secret()&&d>8
 $('obj').textContent=cargo()?['Load medical kit','Deliver medicine','Return to pier'][n]:load()===3?'Evacuate crew':mission===0&&n===1?'Deliver kit + rescue':'Rescue resident '+(n-Math.floor(n/4)+1)
@@ -361,7 +371,7 @@ sun.intensity=2.45-1.6*surge
 rain.material.opacity=.32+.31*surge
 let intro=mode==='start'||mode==='brief'
 boat.position.set(x,.065*sin(clock*3),z);boat.rotation.set(.024*sin(clock*2.8)-v*.003,-a,.047*sin(clock*2),'YXZ')
-mat.uniforms.time.value=clock;relic.rotation.y=clock;relic.position.y=1.5+.23*sin(clock*3)
+mat.uniforms.time.value=clock
 beacon.position.set(stops[n][0],8,stops[n][1]);beacon.visible=!intro
 if(intro){cam.near=.12;cam.updateProjectionMatrix();cam.position.set(-5,3.4,60);cam.lookAt(innerWidth<640?0:-1.5,1,innerWidth<640?54:49)}
 else{
@@ -385,8 +395,9 @@ rain.position.set(x,-2,z)
 let attr=rainGeo.attributes.position
 for(let i=1;i<rainGeo.drawRange.count*3;i+=6){let y=attr.array[i]-dt*(18+(i%13));if(y<0)y+=31;attr.array[i]=y;attr.array[i+3]=y-.28-.04*(i%12)}
 attr.needsUpdate=true
+if(mode==='core')archive.cinematic(dt,cam)
 sky.position.copy(cam.position)
 if(__QA__&&window.skipDraw)return
 r.render(scene,cam)}
-if(__QA__)window.inspectFlood=()=>({mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found,kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
+if(__QA__)window.inspectFlood=()=>({mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found:archive.has(0),signals:archive.total(),xp:archive.xp(),kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
 reset();foam.count=0;screen('start');requestAnimationFrame(loop)
