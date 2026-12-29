@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a production launch check for Chrome, Firefox and WebKit and recorded the [V1.0 readiness review](docs/READINESS.md). Gameplay is unchanged.
+
 ## V0.7 — Signal stations and crew
 
 - Replaced floating markers with eight physical landmarks, directional receiver prompts and lights that dim after scanning. Reworked the bridge reveal with a rising projection, orbital rings and a portrait camera. Preserved discovery and score storage.
