@@ -1,5 +1,17 @@
 # Changelog
 
+## V0.6.5 — Floodwater and submerged streets
+
+- Added moving waves, angle-dependent reflections, rain rings, wake ridges, propeller churn, shoreline foam and current-driven leaves.
+- Added leaning taxis, roof racks, reflectors, floating plank crates, market stalls, trees, dock ladders, tire fenders and painted bridge piers. Adjusted the camera near plane to keep the water in frame at speed.
+- Chrome passed all nine keyboard routes, Standard touch emulation and discovery checks. Compared five High views against V0.6. Physical phone frame rates remain unverified.
+
+## V0.6 — Monsoon visual upgrade
+
+- Continuous inflatable hull, outboard, deck hardware and illuminated rescue bar. Articulated pilot and residents, approach gestures, temporary boarding ramp and seated poses.
+- Added shadowed crew, stained surfaces, street wiring, streetlight glow, shaped cars, cooler fog, lightning, procedural thunder, impact spray and textured foam. Reduced motion suppresses flashing and skips the boarding transition.
+- Chrome passed the campaign and discovery suite, including ramp checks. Compared five controlled views with V0.5. Additional geometry raises rendering cost. Boarding remains a scripted transition, especially at the edge of the interaction radius. Physical device FPS and audio listening remain unverified.
+
 ## V0.5 — Gameplay and performance polish
 
 - Added three difficulty choices and separate best scores per mission and mode. Standard retains the original timers and current strength.

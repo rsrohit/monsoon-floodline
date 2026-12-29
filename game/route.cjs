@@ -120,6 +120,7 @@ async function run(){
    await interact();await step(80)
    const s=await state()
    assert.equal(s.n,Math.min(i+1,3));assert.equal(s.kit,i===0)
+   assert.equal(s.boarding,i<3,'Ramp deploys only during pickup')
   }
   const result=await state()
   assert.equal(result.mode,'win');assert.equal(result.hits,0)

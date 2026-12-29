@@ -1,6 +1,6 @@
 // Original procedural effects. Create the graph only after a gesture.
 const mute=document.querySelector('#mute'),volume=document.querySelector('#volume')
-let ctx,master,motor,rush,engine,muted=false
+let stormNoise,ctx,master,motor,rush,engine,muted=false
 function mix(){
  mute.textContent=muted?'Unmute':'Mute'
  mute.setAttribute('aria-pressed',String(muted))
@@ -19,7 +19,7 @@ export function startSound(){
  const samples=noise.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
  const rain=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
- rain.buffer=noise;rain.loop=true;filter.frequency.value=2400
+ stormNoise=noise;rain.buffer=noise;rain.loop=true;filter.frequency.value=2400
  rush=ctx.createGain();rush.gain.value=.075
  rain.connect(filter).connect(rush).connect(master);rain.start()
  motor=ctx.createOscillator();motor.type='triangle';motor.frequency.value=48
@@ -48,3 +48,19 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)ctx.suspend().catch(()=>{})
  else ctx.resume().catch(()=>{})
 })
+
+// Filtered noise envelopes for bow strikes and distant thunder.
+export function stormSound(thunder){
+ if(!ctx||ctx.state!=='running')return
+ const amount=Number(document.getElementById('effects').value)/100
+ if(!amount)return
+ const now=ctx.currentTime,d=thunder?2.7:.48
+ const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+ source.buffer=stormNoise
+ filter.frequency.setValueAtTime(thunder?225:3500,now)
+ filter.frequency.exponentialRampToValueAtTime(thunder?57:550,now+d)
+ gain.gain.setValueAtTime(.001,now)
+ gain.gain.exponentialRampToValueAtTime(amount*(thunder?2.2:.41),now+(thunder?.18:.024))
+ gain.gain.exponentialRampToValueAtTime(.001,now+d)
+ source.connect(filter).connect(gain).connect(master);source.start();source.stop(now+d)
+}
