@@ -2,7 +2,7 @@
 
 A cinematic 3D browser-based rescue adventure set in **Varuna City**, a fictional Indian metropolis overwhelmed by a catastrophic monsoon.
 
-> **V0.3** — Three playable missions, an interconnected canal and one optional discovery. Mission wins persist locally where storage is available.
+> **V0.4** — Three playable missions, an interconnected canal and eight optional discoveries. Mission wins persist locally where storage is available.
 
 ## The game
 
@@ -26,7 +26,7 @@ Your boat's wake is more than a visual effect. Use it to push lightweight floati
 
 ### ASTRA SECRETS
 
-A hidden discovery trail runs beneath the rescue story. Collectible clues gradually reveal a mystery connected to an experimental intelligence project. The full trail and its locations are intentionally not described here.
+Open Signals on the menu or pause screen for clues and wake customization. Press Q or tap the detector to scan nearby signals. A hidden discovery trail runs beneath the rescue story. Collectible clues gradually reveal a mystery connected to an experimental intelligence project. The full trail and its locations are intentionally not described here.
 
 ## Target experience
 
@@ -39,7 +39,7 @@ A hidden discovery trail runs beneath the rescue story. Collectible clues gradua
 
 ## Technology direction
 
-The V0.3 browser build uses Three.js/WebGL, esbuild, custom arcade boat physics, and responsive HTML/CSS interface controls. Playwright is used for automated walkthroughs.
+The V0.4 browser build uses Three.js/WebGL, esbuild, custom arcade boat physics, and responsive HTML/CSS interface controls. Playwright is used for automated walkthroughs.
 
 ## Project status
 

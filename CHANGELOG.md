@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.4 — Astra Secrets
+
+- Eight signals with field clues, proximity prompts, heading and WakeShift challenges, a journal, four ranks and four cosmetic wakes. The final sequence pauses the mission timer.
+- Preserves the original first-signal flag in the same storage context. Repeated scans give no additional XP.
+- Playwright on Chrome passed all three missions with keyboard and emulated touch. Accelerated keyboard runs reached all eight signals across restarts. Checked early lockout, duplicate inputs, 1,200 XP, frozen clock, archive persistence, one emulated touch scan and migration. No physical device verification.
+
 ## V0.3 — Riverside
 
 - Connected the market loop with a bridge crossing, supply pier, river hospital and new WakeShift obstacles. Added a High Ground communications mast.
