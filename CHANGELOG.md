@@ -1,8 +1,14 @@
 # Changelog
 
+## V1.0 — Public browser release
+
+- Published the game, mission guide, separate video page, streaming MP4 and English captions. Added signed-out desktop and mobile layout checks.
+
+- Added a production launch check for Chrome, Firefox and WebKit and recorded the [V1.0 readiness review](docs/READINESS.md). Gameplay is unchanged.
+
 ## V0.7 — Signal stations and crew
 
-### Follow-up touch fix (unreleased)
+### Follow-up touch fix (merged in #9)
 
 - Clear each driving button on release or interruption and suppress iOS selection and sticky hover on the driving pad.
 
