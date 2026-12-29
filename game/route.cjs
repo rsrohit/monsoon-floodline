@@ -175,6 +175,63 @@ async function run(){
    assert.equal((await state()).mode,'win')
   }
 
+  if(!touch){
+   // The first signal was earned by the hospital run above.
+   async function restartTrail(){
+    await p.reload();await launch()
+   }
+   async function leg(ms,turn=true){
+    await drive('w',ms);await drive(' ',850)
+    if(turn)await drive('d',935)
+   }
+   async function scan(id){
+    const s=await state()
+    console.log('Scan',id,s.x.toFixed(2),s.z.toFixed(2),await p.textContent('#meter'))
+    await p.keyboard.press('q')
+    await step(80)
+    assert.equal((await state()).signals,id)
+    await p.keyboard.press('q')
+    assert.equal((await state()).xp,id===8?1200:id*100)
+   }
+   await restartTrail()
+   assert.equal((await state()).xp,100)
+   await leg(2370);await leg(2400,false)
+   assert(await p.isHidden('#meter'))
+   await p.keyboard.press('q');assert.equal((await state()).signals,1)
+   await restartTrail();await leg(1620,false);await scan(2)
+   await restartTrail();await leg(3650,false);await scan(3)
+   await restartTrail();await leg(4750);await leg(1940,false);await scan(4)
+   await restartTrail();await leg(4750);await leg(3150,false);await scan(5)
+   await restartTrail();await leg(4750);await leg(4150);await leg(1670,false);await scan(6)
+   await restartTrail();await leg(4750);await leg(4150);await leg(5250);await leg(2110,false);await scan(7)
+   await restartTrail();await leg(2370);await leg(2400,false);await scan(8)
+   assert.equal((await state()).mode,'core')
+   const frozen=(await state()).t
+   await step(3200);await p.evaluate(()=>advance(16,true))
+   assert.equal((await state()).t,frozen)
+   assert.equal(await p.textContent('#identity'),'GPT-6.3 Astra')
+   await p.screenshot({path:'../outputs/core.jpg'})
+   await click('returnGame');assert.equal((await state()).mode,'run')
+   await p.reload();await click('log')
+   assert.match(await p.innerText('#summary'),/1200 XP.*Astra Legend/i)
+   await p.selectOption('#wake','4')
+   await p.setViewportSize({width:390,height:844})
+   await p.screenshot({path:'../outputs/archive.jpg'})
+   await p.reload();assert.equal((await state()).xp,1200)
+   assert.equal(await p.evaluate(()=>localStorage.floodlinePaint),'4')
+  }
+  if(touch){
+   await selectMission(0)
+   await drive('w',1620);await drive(' ',850)
+   const b=await p.locator('#meter').boundingBox()
+   await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)
+   assert.equal((await state()).xp,100)
+   await p.evaluate(()=>{localStorage.removeItem('floodlineArchive');localStorage.floodline01='1'})
+   await p.reload()
+   const migrated=await state()
+   assert(migrated.found&&migrated.signals===1&&migrated.xp===100)
+   console.log('Touch scan and legacy migration OK')
+  }
   await p.close()
  }
  assert.deepEqual(errors,[])
