@@ -1,5 +1,5 @@
 import {street,concrete,foamTexture,spray} from './storm.js'
-import {human,rescueCraft,car} from './models.js'
+import {human,rescueCraft,car,landing,cargoBox} from './models.js'
 import {createArchive} from './astra.js'
 import {startSound,driveSound,cue,stormSound} from './sound.js'
 import {seconds,difficulty,currentFactor,reduced,steering,record} from './preferences.js'
@@ -13,7 +13,7 @@ const count=()=>cargo()?['Collect kit','Kit aboard','Delivered'][n]:load()+'/3 a
 
 let redraw=true,low=false,elapsed=0,frames=0,heading=0,boom=8,hits=0,lastHit=-2
 import * as T from 'three'
-import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
+import {floodSurface,frontage,driftwood,crateFoam,canopy} from './flood.js'
 const $=id=>document.getElementById(id),scene=new T.Scene,cam=new T.PerspectiveCamera(59,1,.12,240),r=new T.WebGLRenderer({canvas:window.floodCanvas}),V=T.Vector3,{sin,cos,abs,hypot,PI}=Math
 document.body.append(r.domElement);delete window.floodCanvas
 r.domElement.addEventListener('webglcontextlost',()=>window.fallback())
@@ -61,7 +61,7 @@ let names=['शक्ति  •  SHAKTI MART','VARUNA   मेडिकल +','
 function sign(p,x,y,z,w,h,s,c){let a=document.createElement('canvas');a.width=512;a.height=96;let ctx=a.getContext('2d');ctx.fillStyle=c;ctx.fillRect(0,0,512,96);ctx.fillStyle='ivory';ctx.textAlign='center';ctx.font='bold 49px Arial';ctx.fillText(s,256,65,486);let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);p.add(m);return m}
 function building(x,z,a,i,w=10){
 let g=group(city,x,0,z,a),n=2+Math.floor(rand()*5),H=n*3.4+4,c=[0xb97d62,0xd5ba91,0x779999,0x8996a2,0xd69974,0xb5b5aa][i%6]
-street(g,i,box)
+street(g,i,box);frontage(g,i,box,round,sign)
 box(g,0,H/2-1,-4,w-.12,H+2,8,c)
 if(i%3===0){box(g,-2,H+1,-1,4,2,2,c);box(g,-2,H+2,-1,4.5,.2,2.5,white)}
 if(i%4===1)for(let u of [-4.4,4.4])box(g,u,H/2,.34,.15,H,.15,ink,round)
@@ -97,9 +97,18 @@ for(let x=-5;x<60;x+=10){building(x,-10,0,idx++);building(x,70,PI,idx++);if(x>10
 for(let i=0;i<65;i++){let a=i*2.4;box(city,25+cos(a)*71,0,30+sin(a)*71,11,30+rand()*64,10,0x57697a)}
 let solids=[]
 function solid(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
-for(let [x,z,a] of [[6,36,.2],[-6,15,-.2],[32,-6,1.6],[44,25,.1],[56,44,.3],[18,54,1.4],[7,24,.2],[-7,24,-.2]]){
+const cars=[[6,36,.2],[-6,15,-.2],[32,-6,1.6],[44,25,.1],[56,44,.3],[18,54,1.4],[7,24,.2],[-7,24,-.2]]
+for(const [i,[x,z,a]] of cars.entries()){
 let g=group(city,x,0,z,a);solid(x,z,a>1?4.6:2.4,a>1?2.4:4.6)
-car(g,rand()<.5?0xeaa319:0x922723)
+g.rotation.order='YXZ'
+g.rotation.x=[.15,-.12,.17,-.08,.14,-.19,.11,-.14][i]
+g.rotation.z=i%2?.095:-.086
+g.position.y=-.08-.093*(i%4)
+car(g,rand()<.5?0xeaa319:0x922723,i)
+// A reflector above the highest waterline keeps fixed hazards legible in Last Light.
+box(city,x+.46,1.1,z,.045,1.89,.045,ink,round)
+box(city,x+.46,1.92,z,.115,.28,.115,gold,round)
+box(city,x+.46,1.94,z,.122,.075,.122,ink,round)
 }
 // Two islands form the banks of the east-west channel.
 for(const z of [14.4,45.6])solid(25,z,32.6,11.4)
@@ -110,6 +119,10 @@ for(const side of [-1,1]){
   box(bank,j,2,0,.5,5,.8,0x849799)
   box(bank,j,4.6,0,.42,.36,.42,gold)
  }
+ for(let j=-13;j<=13;j+=2){
+  box(bank,j,.64,.29,1.87,1.5,.22,0x3c4942)
+  box(bank,j,1.33,.44,1.87,.19,.14,j%4===1?0xc48a28:0x1b2f31)
+ }
  sign(bank,0,2,.28,11,1.5,'←  नदी  /  RIVERSIDE','#165868')
 }
 // High-span rail crossing keeps the chase camera below the deck.
@@ -118,6 +131,8 @@ for(const k of [-1,1]){
  box(city,25+k*2.35,11,30,.18,1,24,orange)
  box(city,25,4,30+k*8.4,4,12,2,0x677785)
  solid(25,30+k*8.4,4,2)
+ for(let j=-3;j<=3;j++)box(city,25+j*.56,1.24,30+k*7.36,.32,1.56,.08,0xe6a031).rotation.z=-.31
+ for(let j=-1;j<=1;j+=2)box(city,25+j*2.05,1.2,30+k*8.4,.09,1.22,2,0xca7221)
  for(let j=0;j<6;j++)box(city,25+k*2.4,9.55,22+j*3,.32,.26,.65,gold)
 }
 const mast=group(city,-4,0,68)
@@ -129,45 +144,19 @@ box(mast,0,15.6,0,.55,.56,.55,gold)
 sign(mast,3,6,-.5,6,1.3,'HIGH GROUND','#14585b').rotation.y=PI
 
 docks.forEach(([x,z,s],i)=>{
-let g=group(city,x,0,z,[PI/2,0,-PI/2,PI,PI/2,-PI/2][i]);solid(x,z,4,4);box(g,0,0,0,4,2.2,4,0x886455);box(g,0,1.15,0,4.3,.25,4.3,white)
-box(g,-1.5,2.9,-1,.075,3.5,.075,ink);box(g,-.84,4.2,-1,1.28,.74,.1,i===3?0x00ffbc:orange);sign(g,0,.65,2.02,3.8,.75,i===3?'✚  EVAC  01':i===4?'SUPPLY':i===5?'✚  HOSPITAL':'SOS   /   0'+(i+1),'#aa3119')
+let g=group(city,x,0,z,[PI/2,0,-PI/2,PI,PI/2,-PI/2][i]);landing(g);solid(x,z,4,4);box(g,0,0,0,4,2.2,4,0x886455);box(g,0,1.15,0,4.3,.25,4.3,white)
+box(g,-1.5,2.9,-1,.075,3.5,.075,ink);box(g,-.84,4.2,-1,1.28,.74,.1,i===3?0x00ffbc:orange);sign(g,0,.66,2.215,2.34,.58,i===3?'✚  EVAC  01':i===4?'SUPPLY':i===5?'✚  HOSPITAL':'SOS   /   0'+(i+1),'#aa3119')
 })
 const people=Array.from({length:8},(_,i)=>human(scene,i))
 const buildings=[],weathered=concrete()
+canopy(city,box,round)
 city.updateMatrixWorld()
 for(let lit of [true,false])for(let geo of [cube,round]){
 let arr=[];city.traverse(m=>{if(m.geometry===geo&&([0xffb05d,gold].includes(m.material.color.getHex())===lit))arr.push(m)})
 let batch=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial:weathered,arr.length);batch.receiveShadow=!lit
 arr.forEach((m,i)=>{batch.setMatrixAt(i,m.matrixWorld);batch.setColorAt(i,m.material.color);m.removeFromParent()});scene.add(batch);buildings.push(batch)}
-const flatWater=new T.Mesh(new T.PlaneGeometry(320,320),new T.MeshBasicMaterial())
-flatWater.rotation.x=-PI/2;scene.add(flatWater)
-let water=new Reflector(new T.PlaneGeometry(320,320),{textureWidth:512,textureHeight:512,multisample:0})
-water.rotation.x=-PI/2;scene.add(water)
-let mat=water.material;mat.uniforms.time={value:0}
-mat.uniforms.hull={value:new T.Vector3()}
-mat.vertexShader='varying vec2 p;\n'+mat.vertexShader.replace('vUv =','p=position.xy; vUv =')
-mat.fragmentShader='varying vec2 p; uniform float time;uniform vec3 hull;\n'+mat.fragmentShader.replace(/vec4 base =[\s\S]*?1\.0 \);/,`
-float t=time;
-float a=sin(p.y*6.+t*3.+sin(p.x*2.+t))+sin(p.x*3.+p.y*4.-t*2.)*.6+sin(p.y*24.+sin(p.x*8.)*2.+t*5.)*.29;
-// Stagger rain impacts on the surface in world space.
-vec2 drops=p*2.6+vec2(.25*sin(p.y*3.),.29*cos(p.x*3.));
-vec2 cell=floor(drops);
-float phase=fract(t*1.8+fract(sin(dot(cell,vec2(17.3,91.4)))*43758.54));
-float ring=length(fract(drops)-.5);
-float ripple=(1.-smoothstep(.0,.045,abs(ring-.46*phase)))*(1.-phase);
-a+=.31*ripple;
-vec2 dir=vec2(sin(hull.z),cos(hull.z));
-vec2 delta=p-hull.xy;
-float behind=-dot(dir,delta);
-float lateral=abs(dot(vec2(dir.y,-dir.x),delta));
-float contact=1.-smoothstep(.72,1.48,length(vec2(lateral/1.38,behind/2.64)));
-float chop=sin(dot(p,vec2(8.,4.))+t*3.+sin(p.x*10.+p.y*4.+t));
-a+=.22*chop;
-vec2 uv=vUv.xy/vUv.w+vec2(.0024*sin(p.x*5.+a),.012*a);
-vec3 refl=texture2D(tDiffuse,uv).rgb;
-gl_FragColor=vec4((mix(vec3(.011,.047,.061)+a*.008,refl,.59)+.021*ripple+.21*smoothstep(1.77,2.09,a))*(1.-.76*contact),1.);`)
-flatWater.material=new T.ShaderMaterial({uniforms:mat.uniforms,
-vertexShader:mat.vertexShader,fragmentShader:mat.fragmentShader.replace('texture2D(tDiffuse,uv).rgb','vec3(.045,.086,.115)+a*.018')})
+const {water,flatWater,mat}=floodSurface(scene,cars,docks)
+const updateLeaves=driftwood(scene)
 let boat=group(scene)
 const craft=rescueCraft(boat),kit=craft.kit
 const ramp=group(boat)
@@ -176,9 +165,9 @@ for(const k of [-1,1])box(ramp,k*.34,.04,0,.052,.058,1,gold)
 ramp.visible=false
 const pilot=human(boat,0,true)
 pilot.position.set(0,.61,-.38);pilot.rotation.y=PI
-let debris=[[-3,24],[0,24],[3,24],[22,2],[50,30],[35,59],[-4,41],[53,17],[17,26],[17,28],[17,30],[17,32],[17,34],[32,28],[32,31]].map(([x,z])=>{
-let g=group(scene);box(g,0,0,0,1.65,1.19,1.65,0x955629)
-for(let k of [-.53,.53]){box(g,k,0,0,.14,1.24,1.7,0x422e22);box(g,0,0,k,1.7,1.24,.14,0x422e22)}
+let debris=[[-3,24],[0,24],[3,24],[22,2],[50,30],[35,59],[-4,41],[53,17],[17,26],[17,28],[17,30],[17,32],[17,34],[32,28],[32,31]].map(([x,z],i)=>{
+let g=group(scene)
+cargoBox(g,i)
 return {g,x,z}})
 // Batch rigid parts in local space so boats, residents and debris still move independently.
 const rigidMaterial=new T.MeshLambertMaterial()
@@ -196,11 +185,12 @@ for(const parent of [boat,pilot,kit,...people,...debris.map(d=>d.g)]){
   parent.add(batch)
  }
 }
+const rippleCrates=crateFoam(scene,debris)
 let rainGeo=new T.BufferGeometry,pts=[]
 for(let i=0;i<3400;i++){let x=rand()*48-24,y=rand()*31,z=rand()*48-24;pts.push(x,y,z,x+.07,y-.54,z)}
 rainGeo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
 let rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xdffaff,transparent:true,opacity:.32}));scene.add(rain)
-let foam=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-PI/2),new T.MeshBasicMaterial({map:foamTexture(),color:0xd7ffff,transparent:true,depthWrite:false,opacity:.49}),180),dummy=new T.Object3D;scene.add(foam)
+let foam=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-PI/2),new T.MeshBasicMaterial({map:foamTexture(),color:0xd7ffff,transparent:true,depthWrite:false,opacity:.32}),180),dummy=new T.Object3D;scene.add(foam)
 let trail=[],keys={},mode,x,z,v,a,n,t,alertTime=0,shake=0,clock=0
 const archive=createArchive(scene,foam,sign)
 $('log').onclick=archive.open
@@ -227,7 +217,7 @@ people.forEach((p,i)=>{
  p.position.set(stops[i][0]+(i===6?1:0),1.28,stops[i][1])
  p.rotation.set(0,0,0);p.scale.setScalar(1)
 })
-debris.forEach(d=>{d.g.rotation.y=0;d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0})
+debris.forEach(d=>{d.g.rotation.set(0,0,0);d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0})
 }
 function updateRules(){
  $('rules').textContent=(mode==='pause'?'Choose difficulty on the title screen. ':'')+missions[mission].name+' · '+fmt(seconds(mission))+' · '+({'Relaxed':'Gentler current','Standard':'Normal current','Expert':'Stronger current'})[difficulty()]+'. Each difficulty has separate records.'
@@ -352,11 +342,11 @@ if(l<2.5){d.vx+=dx/l*dt*22;d.vz+=dz/l*dt*22;v*=.96;[x,z]=limit(x-dx/l*(2.5-l),z-
 d.vx*=Math.exp(-dt*1.6);d.vz*=Math.exp(-dt*1.6)
 ;[p.x,p.z]=limit(p.x+dt*d.vx,p.z+dt*d.vz,.84);d.g.rotation.y+=dt*(d.vx+d.vz)*.35
 }
-if(power>1)for(let k of [-1,1]){let s=k*(1+rand()*.38);trail.push({x:x-f*1.7+s*cos(a),z:z-h*1.7+s*sin(a),dx:s*cos(a),dz:s*sin(a),life:1})}
+if(power>1)for(let k of [-1,1]){let s=k*(1+rand()*.38);trail.push({x:x-f*1.7+s*cos(a),z:z-h*1.7+s*sin(a),dx:s*2.1*cos(a),dz:s*2.1*sin(a),life:1})}
 while(trail.length>(low?100:180))trail.shift()
 for(const q of trail)q.life-=dt*.78
 while(trail.length&&trail[0].life<=.01)trail.shift()
-trail.forEach((q,i)=>{dummy.position.set(q.x+=q.dx*dt,.05+rand()*.045+Math.max(0,q.life-.73)*power*.14*rand(),q.z+=q.dz*dt);dummy.scale.set(1.05*q.life+.46,1,1.62*q.life+.33);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix)})
+trail.forEach((q,i)=>{dummy.position.set(q.x+=q.dx*dt,.085+rand()*.045+Math.max(0,q.life-.73)*power*.14*rand(),q.z+=q.dz*dt);dummy.scale.set(1.05*q.life+.46,1,1.62*q.life+.33);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix)})
 foam.count=trail.length;foam.instanceMatrix.needsUpdate=true;foam.frustumCulled=false
 $('toast').hidden=(alertTime-=dt)<=0
 }
@@ -382,7 +372,7 @@ const flow=river(mission,x,z,t/duration)*currentFactor()
 updateText('hint',near?(abs(v)>3?'Brake to interact':'Hold brake to anchor'):flow?'← West current · '+abs(flow).toFixed(1)+' m/s · Keep throttle on':storm()?'Water +'+(t/duration*.94).toFixed(2)+' m · Run '+(1+Math.floor(n/4))+'/2':cargo()&&n===1?'Bridge shortcut or outer loop':n===0&&z<45&&z>17?'WakeShift · Accelerate through the crates':'Follow amber • Turn in place to line up')
 }
 // Whitecaps trace the current without requiring particle textures.
-const streaks=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xbde9ef,transparent:true,opacity:.52}),64)
+const streaks=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-PI/2),new T.MeshBasicMaterial({map:foamTexture(),color:0xbde9ef,transparent:true,opacity:.8,depthWrite:false}),64)
 streaks.frustumCulled=false
 scene.add(streaks)
 let drift=0
@@ -409,7 +399,7 @@ if(streaks.visible){
  for(let i=0;i<64;i++){
   const phase=(i*5.37+drift)%32
   dummy.position.set(41-phase,.074,23+(i*7.37)%14)
-  dummy.scale.set(.7+.38*sin(i+clock*4),.018,.045)
+  dummy.scale.set(1.8+.58*sin(i+clock*4),1,.23)
   dummy.updateMatrix();streaks.setMatrixAt(i,dummy.matrix)
  }
  streaks.instanceMatrix.needsUpdate=true
@@ -432,6 +422,16 @@ sun.intensity=1.59-.86*surge+lightning*2.5
 sun.castShadow=!low
 scene.fog.color.setRGB(.061+.17*lightning,.119+.2*lightning,.175+.24*lightning)
 mat.uniforms.hull.value.set(x,-z,a)
+mat.uniforms.power.value=Math.min(1,abs(v)/12)
+mat.uniforms.stream.value=mission?drift:0
+updateLeaves(clock,low,mission?drift:0)
+rippleCrates(clock)
+for(const d of debris){
+ const u=clock*2.17+d.x*.73+d.z
+ d.g.children[0].position.y=-.037+.065*sin(u)
+ d.g.rotation.x=.076*cos(u)
+ d.g.rotation.z=.074*sin(u*.79)
+}
 sprayStep(dt,x,z,a,abs(v),impact,low);impact=false
 rain.material.opacity=.39+.24*surge
 let intro=mode==='start'||mode==='brief'
@@ -491,7 +491,7 @@ if(docks.some(([dx,dz])=>hypot(dx-u,dz-w)<2.4)||u< -8||u>58||w< -8||w>68||(u>8&&
 boom=Math.min(back,boom+(back-boom)*(1-Math.exp(-dt*4)))
 shake=Math.max(0,shake-dt)
 cam.position.set(x-boom*sin(heading),6.1+Math.max(0,7-boom)*.85+shake*sin(clock*78)+(portrait?1:0),z+boom*cos(heading))
-cam.near=Math.max(4.5,boom*.7)
+cam.near=Math.min(5.06,Math.max(3.6,boom*.58))
 cam.updateProjectionMatrix()
 const ahead=Math.min(3.7,boom*.28)
 cam.lookAt(x+sin(heading)*ahead,.6,z-cos(heading)*ahead)}
