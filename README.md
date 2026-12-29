@@ -1,5 +1,7 @@
 # MONSOON: FLOODLINE
 
+[V1.0 readiness review and release checklist](docs/READINESS.md)
+
 A cinematic 3D browser-based rescue adventure set in **Varuna City**, a fictional Indian metropolis overwhelmed by a catastrophic monsoon.
 
 > **V0.7** — Three playable missions, an interconnected canal and eight optional discoveries. Mission wins persist locally where storage is available.

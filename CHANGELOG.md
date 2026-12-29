@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a production launch check for Chrome, Firefox and WebKit and recorded the [V1.0 readiness review](docs/READINESS.md). Gameplay is unchanged.
+
 ## V0.7 — Signal stations and crew
 
 ### Follow-up touch fix (unreleased)

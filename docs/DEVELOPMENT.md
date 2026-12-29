@@ -57,7 +57,7 @@ docs/
 
 1. Read the current repository and design notes before changing the game.
 2. Develop in a branch for each milestone; keep Git's history as the rollback mechanism.
-3. Use the competition-required model for game development.
+3. Build in ChatGPT with an available model. See the [challenge terms](https://www.astragamechallenge.com/terms) for entry requirements.
 4. Build and run tests, including regression checks for the first mission and mobile input.
 5. Review the changes and record actual results and remaining limitations before merging.
 6. Update instructions and publish a public playable link after release validation.
