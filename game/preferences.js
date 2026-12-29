@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 import {missions} from './missions.js'
 const timers={Relaxed:[210,150,240],Standard:missions.map(m=>m.seconds),Expert:[55,40,85]}
-const fields=['difficulty','steering','motion','contrast','quality','volume','effects']
+const fields=['difficulty','steering','follow','motion','contrast','quality','volume','effects']
 let local=true
 function read(key){
  try{

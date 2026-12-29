@@ -180,7 +180,7 @@ export function driftwood(scene){
 
 // Concentrate tessellation around the playable rectangle, leaving a quiet outer rim.
 function surfaceGrid(low){
- const n=low?64:148
+ const n=low?52:116
  const grid=new T.PlaneGeometry(104,104,n,n)
  const attr=grid.attributes.position
  for(let i=0;i<attr.count;i++){

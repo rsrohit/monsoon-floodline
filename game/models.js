@@ -9,7 +9,7 @@ function group(parent,x=0,y=0,z=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
 }
 // Bake individual parts into one colored surface per rigid joint.
-function parts(parent,material=finish,simple=false){
+export function parts(parent,material=finish,simple=false){
  const list=[]
  function add(geo,c,x=0,y=0,z=0){
   if(geo.index)geo=geo.toNonIndexed()
@@ -19,13 +19,13 @@ function parts(parent,material=finish,simple=false){
   list.push(geo)
  }
  return {
-  box(x,y,z,w,h,d,c,r=.025,tilt=0){add((simple?new T.BoxGeometry(w,h,d):new RoundedBoxGeometry(w,h,d,1,r)).rotateX(tilt),c,x,y,z)},
+  box(x,y,z,w,h,d,c,r=.025,tilt=0){add((simple||r<=.025?new T.BoxGeometry(w,h,d):new RoundedBoxGeometry(w,h,d,1,r)).rotateX(tilt),c,x,y,z)},
   oval(x,y,z,w,h,d,c){add(new T.SphereGeometry(1,12,8).scale(w,h,d),c,x,y,z)},
   tube(path,r,c,segs=16){add(new T.TubeGeometry(new T.CatmullRomCurve3(path.map(p=>new V(...p))),segs,r,r>.15?24:8,false),c)},
-  ring(x,y,z,r,t,c,rot=0){add(new T.TorusGeometry(r,t,10,40).rotateX(rot),c,x,y,z)},
+  ring(x,y,z,r,t,c,rot=0){add(new T.TorusGeometry(r,t,simple?5:8,simple?18:32).rotateX(rot),c,x,y,z)},
   rod(a,b,r,c,r2=r){
    const start=new V(...a),end=new V(...b),dir=end.clone().sub(start),mid=start.lerp(end,.5)
-   add(new T.CylinderGeometry(r2,r,dir.length(),12).applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),dir.normalize())),c,...mid.toArray())
+   add(new T.CylinderGeometry(r2,r,dir.length(),simple?7:10).applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),dir.normalize())),c,...mid.toArray())
   },
   bake(){const m=new T.Mesh(mergeGeometries(list),material);m.castShadow=m.receiveShadow=true;parent.add(m);list.forEach(g=>g.dispose());return m}
  }
@@ -70,20 +70,20 @@ export function rescueCraft(boat){
    b.rod([k*1.14,.63,z-.08],[k*1.14,.63,z+.08],.326,white)
   }
   b.tube([-1.26,-.88,-.46,0,.44,1,1.48,2].map((z,i)=>[k*1.14,i%2?.95:1.025,z]),.024,black)
-  b.tube([[k*.91,.66,1.45],[k*.89,1.5,1.69],[k*.81,2.12,1.76],[k*.68,2.2,1.76],[0,2.2,1.76]],.045,metal)
+  b.tube([[k*.91,.66,1.45],[k*.89,1.5,1.69],[k*.81,2.63,1.76],[k*.68,2.72,1.76],[0,2.72,1.76]],.045,metal)
   b.rod([k*.93,.64,2.06],[k*.85,1.83,1.72],.032,metal)
-  b.box(k*.59,2.29,1.76,.48,.09,.21,black)
+  b.box(k*.59,2.81,1.76,.48,.09,.21,black)
   const color=k<0?0xff2609:0x186bff
-  b.box(k*.59,2.39,1.76,.44,.15,.19,color,.06)
-  lamps.push(glow(boat,k*.59,2.44,1.89,color,2.5))
+  b.box(k*.59,2.91,1.76,.44,.15,.19,color,.06)
+  lamps.push(glow(boat,k*.59,2.96,1.89,color,2.5))
   b.box(k*.51,.8,.7,.55,.41,.68,black,.1)
   b.box(k*.51,1.02,.7,.55,.11,.64,0x435059,.06)
   b.box(k*.51,.76,2,.53,.38,.18,white)
   b.box(k*.51,.78,2.11,.4,.06,.04,orange)
  }
- b.rod([-.78,2.21,1.75],[-.78,3.01,1.8],.021,black,.007)
- b.box(0,2.27,1.76,.63,.2,.12,black)
- patch(boat,'RESCUE',0,2.27,1.83,.59,.152,'#15202a')
+ b.rod([-.78,2.73,1.75],[-.78,3.53,1.8],.021,black,.007)
+ b.box(0,2.79,1.76,.63,.2,.12,black)
+ patch(boat,'RESCUE',0,2.79,1.83,.59,.152,'#15202a')
  // Outboard cowl, mounting bracket, cooling slots and hydraulic leads.
  b.box(0,.8,1.54,.58,.44,.53,black,.08)
  b.box(0,.46,2.35,.45,1.1,.41,black,.12)
@@ -112,7 +112,7 @@ export function rescueCraft(boat){
  caseParts.box(0,0,.29,.09,.31,.017,0xc41414)
  caseParts.bake()
  const light=new T.PointLight(0xff411a,0,6,2)
- light.position.set(0,2.7,1.9);boat.add(light)
+ light.position.set(0,3.12,1.9);boat.add(light)
  return {kit,flash(t,still,low){
   const side=Math.floor(t*2.45)%2
   lamps.forEach((l,i)=>l.material.opacity=still?.39:i===side?1:.15)
@@ -144,6 +144,20 @@ export function human(parent,index,pilot=false){
   body.box(-.13,.32,.158,.075,.34,.038,0xac2926)
  }
  body.bake()
+ const flotation=group(torso)
+ if(!pilot){
+  const vest=parts(flotation,cloth,true)
+  vest.box(0,.246,-.16,.462,.435,.096,orange)
+  for(const k of [-1,1]){
+   vest.box(k*.129,.24,.16,.204,.43,.089,orange)
+   vest.box(k*.13,.35,.213,.165,.06,.014,white)
+   vest.box(k*.13,.35,-.219,.165,.06,.014,white)
+   vest.box(k*.15,.482,0,.103,.05,.37,orange)
+  }
+  vest.box(0,.169,0,.48,.06,.44,black)
+  vest.bake()
+ }
+ flotation.visible=false
  const face=parts(head,cloth)
  face.oval(0,.103,0,.125,.165,.134,skin)
  face.oval(0,.048,.032,.103,.102,.111,skin)
@@ -185,18 +199,23 @@ export function human(parent,index,pilot=false){
  }
  g.userData.pose=(time,seated,steer,still,walk=0)=>{
   const t=still?0:time+index*1.35
-  torso.rotation.x=(pilot?.15:.036)+.021*sin(t*2.7)
+  flotation.visible=!pilot&&seated>.52
+  const step=sin(walk*PI*4)
+  const brace=sin(PI*seated)
+  const breathing=.009*sin(t*2.31)
+  torso.position.y=.92+breathing-.043*brace
+  torso.rotation.x=(pilot?.15:.036)+.021*sin(t*2.7)+.36*brace
   torso.rotation.z=-steer*.14+.022*sin(t*1.4)
   head.rotation.y=-steer*.44+.19*sin(t*1.8)
-  head.rotation.x=.06*cos(t*2.6)
+  head.rotation.x=.06*cos(t*2.6)+.2*brace
   for(const {arm,elbow,leg,knee,k} of joints){
    const wave=k===1&&!pilot&&!walk?1-seated:0
-   arm.rotation.z=k*(.12+wave*(2.49+.29*sin(t*4.7)))
-   arm.rotation.x=pilot?-.68+steer*k*.18:-.62*seated-.17
+   arm.rotation.z=k*(.12+wave*(2.33+.39*sin(t*4.7))+.33*brace+.16*Math.abs(step))
+   arm.rotation.x=pilot?-.68+steer*k*.18:-.62*seated-.17+k*.42*step
    elbow.rotation.x=pilot?-1.05:-.3-.68*seated
    elbow.rotation.z=wave*(.6+.4*sin(t*5))
-   leg.rotation.x=k*.52*sin(walk*PI*4)-seated*1.52+(pilot?-.19:0)
-   knee.rotation.x=Math.max(0,k*sin(walk*PI*4))*.65+seated*1.5+(pilot?.27:0)
+   leg.rotation.x=k*.52*step-seated*1.52+(pilot?-.19:0)
+   knee.rotation.x=Math.max(0,k*step)*.65+seated*1.5+(pilot?.27:0)
    leg.rotation.z=k*.076
   }
  }

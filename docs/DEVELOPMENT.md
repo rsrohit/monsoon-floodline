@@ -2,7 +2,7 @@
 
 ## Current phase
 
-V0.6.5 builds on V0.6 commit 4355ea8. A dependency lockfile was generated during the baseline build and included for reproducibility.
+V0.7 builds on the merged V0.6.5 source at 65a4a6d. A dependency lockfile was generated during the baseline build and included for reproducibility.
 
 The source of truth is the GitHub repository; use it for future development rather than passing ZIP files between conversations.
 
@@ -29,6 +29,7 @@ game/
   flood.js             # water mesh, contact map, crate foam, floating leaves and market props
   storm.js             # weathered surfaces, lights and particle effects
   capture.cjs          # controlled production screenshots
+  stations.js          # physical signal landmarks, light strips and labels
   missions.js          # dock coordinates, ordered routes, timers and canal flow
   sound.js             # Web Audio effects and mixer
   shell.html           # menus, HUD, touch controls
@@ -81,7 +82,13 @@ High uses a displaced grid and a planar reflection pass. Low uses a coarser grid
 
 Chrome title scene at 1600 × 1000 measured 306 draws and 483,246 triangles on High and 147 draws and 200,472 triangles on Low. Recheck on physical phones before release. Use node capture.cjs v065 after building for the five High reference views.
 
-## Next milestone — V0.7
+## V0.7 validation
+
+Receiver coordinates in astra.js define the scannable water zones. The corresponding equipment in stations.js sits on adjacent banks or bridge infrastructure. The index order is shared with the saved discovery mask. Keep this order stable.
+
+Chrome title scene at 1600 × 1000 measured 194 draws and 354,846 triangles on High and 75 draws and 126,484 triangles on Low. Static facade batches use spatial culling. Distant decorations, signs and crates are hidden beyond quality-dependent thresholds. These counts do not measure physical phone FPS.
+
+## Next milestone — V1.0
 
 Review official challenge rules and attribution, test on hardware and across browsers, listen to the mix, deploy only the production HTML and run the hosted smoke test before submission.
 
