@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.5 — Gameplay and performance polish
+
+- Added three difficulty choices and separate best scores per mission and mode. Standard retains the original timers and current strength.
+- Added adjustable steering, high contrast, reduced motion, keyboard focus outlines, accessible control names and a final 15-second warning. Saved preferences include volume, mute, quality and effect levels.
+- Batched moving models, capped render area, reduced menu redraws and paused background play. Added audio limiting and background suspension.
+- Chrome passed nine keyboard mission and difficulty combinations, all three Standard touch simulations, eight keyboard discoveries, persistence and render checks. Physical smartphone, listening, cross-browser and public deployment checks remain open.
+
 ## V0.4 — Astra Secrets
 
 - Eight signals with field clues, proximity prompts, heading and WakeShift challenges, a journal, four ranks and four cosmetic wakes. The final sequence pauses the mission timer.

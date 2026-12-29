@@ -126,11 +126,11 @@ export function createArchive(scene,foam,sign){
   constellation.add(light,beam)
  }
  const axis=new T.Vector3(0,1,0)
- function cinematic(dt,cam){
+ function cinematic(dt,cam,still){
   const prev=elapsed;elapsed+=dt
   const core=nodes[7];core.visible=true;core.position.y=2.8
   core.scale.setScalar(1+Math.min(1,elapsed/4)*1.6)
-  core.rotation.y+=dt*1.5
+  if(!still)core.rotation.y+=dt*1.5
   core.children[2].visible=core.children[3].visible=false
   constellation.visible=true
   constellation.position.copy(core.position)
@@ -144,7 +144,7 @@ export function createArchive(scene,foam,sign){
    ray.quaternion.setFromUnitVectors(axis,orb.position.clone().normalize())
   }
   $('message').textContent=elapsed<3?'':'“The city taught me how to predict a flood. You taught me who to save.”'
-  const phase=elapsed*.65
+  const phase=still?2:elapsed*.65
   cam.near=.1;cam.fov=65;cam.updateProjectionMatrix()
   cam.position.set(25+6*Math.cos(phase),4.6,30+6*Math.sin(phase))
   cam.lookAt(25,2.8,30)

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-V0.4 builds on the V0.3 squash merge 0d9f114. A dependency lockfile was generated during the baseline build and included for reproducibility.
+V0.5 builds on the V0.4 squash merge c4acd1c. A dependency lockfile was generated during the baseline build and included for reproducibility.
 
 The source of truth is the GitHub repository; use it for future development rather than passing ZIP files between conversations.
 
@@ -24,6 +24,7 @@ The standalone output is `../outputs/Floodline.html` relative to the game direct
 game/
   game.js              # Three.js scene, boat controls, physics, objectives, secrets
   astra.js             # discoveries, archive, rewards and core sequence
+  preferences.js       # settings, difficulty and local records
   missions.js          # dock coordinates, ordered routes, timers and canal flow
   sound.js             # Web Audio effects and mixer
   shell.html           # menus, HUD, touch controls
@@ -60,9 +61,13 @@ docs/
 
 floodlineArchive is an eight-bit discovery mask. The first seven bits grant 100 XP each. The last grants 500 and requires all seven. XP and ranks derive from the mask. The original floodline01 flag is read and maintained. floodlinePaint stores the cosmetic wake index independently of floodlineWins.
 
-## Next milestone — V0.5
+## V0.5 validation
 
-Profile on real phones, review accessibility, tune difficulty and audio, and persist per-mission best scores.
+floodlineRecords stores the highest completed score for each difficulty and mission index. floodlineSettings stores player preferences. Neither affects the discovery mask. Chrome checks both storage and gameplay using the QA build. At 1600 × 1000 the title scene measured 188 High and 94 Low draw calls after batching, down from 455 and 228 in the pre-batching V0.5 build. These are single-frame renderer counts, not physical device benchmarks.
+
+## Next milestone — V1.0
+
+Review official challenge rules and attribution, test on hardware and across browsers, listen to the mix, deploy only the production HTML and run the hosted smoke test before submission.
 
 ## Licensing
 
