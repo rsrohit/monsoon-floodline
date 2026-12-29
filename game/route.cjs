@@ -32,6 +32,25 @@ async function run(){
  await prod.waitForFunction(()=>stats.textContent.includes('1:59'))
  await prod.click('#pause')
  assert.equal(await prod.innerText('#go'),'RESUME')
+ await prod.click('#prefs')
+ assert(await prod.isDisabled('#difficulty'))
+ await prod.check('#contrast');await prod.check('#motion')
+ await prod.selectOption('#steering','75');await prod.fill('#effects','35')
+ await prod.click('#done')
+ await prod.reload()
+ assert.equal(await prod.inputValue('#volume'),'30')
+ assert.equal(await prod.inputValue('#quality'),'Low')
+ assert.equal(await prod.getAttribute('#mute','aria-pressed'),'true')
+ await prod.click('#prefs')
+ assert(await prod.isChecked('#motion')&&await prod.isChecked('#contrast'))
+ assert.equal(await prod.inputValue('#effects'),'35')
+ assert.equal(await prod.inputValue('#steering'),'75')
+ await prod.setViewportSize({width:375,height:667})
+ await prod.screenshot({path:'../outputs/options.jpg'})
+ await prod.keyboard.press('Escape')
+ await prod.click('#go');await prod.click('#go')
+ await prod.waitForFunction(()=>stats.textContent.includes('1:59'))
+ await prod.screenshot({path:'../outputs/contrast.jpg'})
  await prod.close()
  console.log('Production launch, mute, volume input, low quality, pause and WebGL fallback OK')
  for(const touch of [false,true]){
@@ -231,6 +250,64 @@ async function run(){
    const migrated=await state()
    assert(migrated.found&&migrated.signals===1&&migrated.xp===100)
    console.log('Touch scan and legacy migration OK')
+  }
+  if(!touch){
+   const best=await p.evaluate(()=>JSON.parse(localStorage.floodlineRecords))
+   assert.equal(best['Standard-0'],5900)
+   assert(best['Standard-1']>0&&best['Standard-2']>0)
+   await p.reload();await launch()
+   for(const [i,time] of [4750,4150,5250,4150].entries()){
+    if(i)await drive('d',935)
+    await drive('w',time);await drive(' ',i===3?4850:850);await interact();await step(80)
+   }
+   assert.equal((await state()).mode,'win')
+   assert.match(await p.innerText('#record'),/5900/)
+   for(const [difficulty,limit] of [['Expert',55],['Relaxed',210]]){
+    await p.reload();await click('prefs')
+    await p.selectOption('#difficulty',difficulty)
+    await click('done');await p.reload()
+    await launch()
+    assert.equal((await state()).duration,limit)
+    for(const [i,time] of [4750,4150,5250,4150].entries()){
+     if(i)await drive('d',935)
+     await drive('w',time);await drive(' ',850)
+     const pos=await state()
+     console.log(difficulty,i,pos.x.toFixed(1),pos.z.toFixed(1))
+     await interact();await step(80)
+    }
+    assert.equal((await state()).mode,'win')
+    const scores=await p.evaluate(()=>JSON.parse(localStorage.floodlineRecords))
+    assert(scores[difficulty+'-0']>0&&scores['Standard-0']===5900)
+    const expert=difficulty==='Expert'
+    await selectMission(1)
+    assert.equal((await state()).duration,expert?40:150)
+    await stop(2370);await drive('d',935)
+    await stop(expert?6150:5180)
+    if(expert){
+     await drive('d',1870);await stop(3700)
+    }else{
+     // Leave the pier south of the car before turning west in gentler flow.
+     await drive('d',1640);await drive('w',860);await drive(' ',850)
+     await drive('d',234);await stop(3720)
+    }
+    assert.equal((await state()).mode,'win')
+    await selectMission(2)
+    assert.equal((await state()).duration,expert?85:240)
+    for(const [i,ms] of [4750,4150,5250,expert?4480:4150,2750,expert?5270:4680,2750,4150].entries()){
+     if(i)await drive('d',935)
+     await stop(ms)
+    }
+    assert.equal((await state()).mode,'win')
+   }
+   await p.reload()
+   await p.setViewportSize({width:1600,height:1000})
+   const stats=[]
+   for(const quality of ['High','Low']){
+    await p.selectOption('#quality',quality)
+    stats.push(await p.evaluate(()=>{advance(80,true);return window.frameStats}))
+   }
+   console.log('High, Low workload',stats)
+   assert(stats[1].pixels<stats[0].pixels&&stats[1].draws<stats[0].draws)
   }
   await p.close()
  }
