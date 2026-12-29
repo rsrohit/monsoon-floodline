@@ -28,3 +28,7 @@ Records are local to each mission and difficulty. A slower or lower-scoring repl
 ## Development
 
 Run npm ci from game/ with Node.js and npm installed, then npm run build. Open ../outputs/Floodline.html. Run npm test with Chrome installed for the complete regression suite. See [development notes](../docs/DEVELOPMENT.md).
+
+### iPhone control regression check
+
+Hold throttle for three seconds, add steering, then lift one finger at a time in either order. Only the held button should stay orange. The boat coasts after throttle release. Repeat with reverse and brake, slide off a button before lifting, then interrupt a hold with Control Centre and return. Check for stuck inputs, text selection and native copy menus in portrait and landscape.

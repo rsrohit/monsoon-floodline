@@ -102,7 +102,21 @@ async function run(){
     })))
     await p.screenshot({path:'../outputs/layout-'+width+'.jpg'})
    }
+   const heldKeys=()=>p.evaluate(()=>Array.from(document.querySelectorAll('[data-k].held'),b=>b.dataset.k).sort())
+   await send(['w','d'])
+   assert.deepEqual(await heldKeys(),['d','w'])
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]})
+   assert.deepEqual(await heldKeys(),[])
+   await send(['w'])
+   await step(700)
+   await send([])
+   assert.deepEqual(await heldKeys(),[])
+   const coast=(await state()).v
+   await step(500)
+   assert((await state()).v<coast)
+   await click('pause');await click('retry');await step(1)
    await drive('wd',500)
+   assert.deepEqual(await heldKeys(),[])
    const s=await state();assert(s.a>.4&&s.v>4)
    await click('pause');await click('retry');await step(1)
   }

@@ -218,7 +218,7 @@ function scanEcho(){
  if(mode!=='run'||!archive.canScan())return
  const message=archive.collect()
  if(message)notify(message)
- if(!$('reveal').hidden){mode='core';keys={};$('hud').hidden=true;driveSound(0,false)}
+ if(!$('reveal').hidden){mode='core';clearInput();$('hud').hidden=true;driveSound(0,false)}
 }
 function reset(){
 duration=seconds(mission)
@@ -254,7 +254,7 @@ function lastFrameReset(){
  if(!__QA__)last=performance.now()
 }
 function screen(m){
-mode=m;lastFrameReset();driveSound(0,false);keys={};$('hud').hidden=m!=='run';$('screen').hidden=m==='run'
+mode=m;lastFrameReset();driveSound(0,false);clearInput();$('hud').hidden=m!=='run';$('screen').hidden=m==='run'
 if(m==='run')return
 const current=missions[mission]
 const score=3500+Math.max(0,Math.floor(duration-t))*20+Math.max(0,500-100*hits)
@@ -296,11 +296,47 @@ $('next').onclick=()=>{mission++;reset();screen('brief')}
 function pause(){if(mode==='run')screen('pause');else if(mode==='pause')screen('run')}
 $('pause').onclick=pause
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="run")pause();last=performance.now()})
-onblur=()=>{keys={};if(mode==='run')pause()}
+onblur=()=>{clearInput();if(mode==='run')pause()}
 function key(e){return ({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase()}
 onkeydown=e=>{if($('archive').open||$('options').open||e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;let k=key(e);if(k===' '&&mode==='run')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use();if(k==='q')scanEcho()}keys[k]=1}
 onkeyup=e=>keys[key(e)]=0
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onlostpointercapture=()=>keys[b.dataset.k]=0})
+const held=new Map()
+const controls=new Map([...document.querySelectorAll('[data-k]')].map(b=>[b.dataset.k,b]))
+function clearInput(){
+ keys={}
+ for(const button of held.values())button.classList.remove('held')
+ held.clear()
+}
+function releaseControl(e){
+ const button=held.get(e.pointerId)
+ if(!button)return
+ held.delete(e.pointerId)
+ if(![...held.values()].includes(button))button.classList.remove('held')
+}
+function pressed(k){
+ return keys[k]||controls.get(k).classList.contains('held')?1:0
+}
+for(const button of controls.values()){
+ button.onpointerdown=e=>{
+  if(mode!=='run')return
+  e.preventDefault()
+  releaseControl(e)
+  held.set(e.pointerId,button)
+  button.classList.add('held')
+  if(e.buttons)button.setPointerCapture(e.pointerId)
+ }
+ button.onlostpointercapture=releaseControl
+}
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,releaseControl,true)
+const pad=$('touch')
+for(const type of ['contextmenu','selectstart','touchstart']){
+ pad.addEventListener(type,e=>e.preventDefault(),{passive:false})
+}
+// Recover if iOS interrupts the pointer stream during a system gesture.
+for(const type of ['touchend','touchcancel'])window.addEventListener(type,e=>{
+ for(const [pointerId,button] of held){  if(!e.touches.length||(button===e.target&&!e.targetTouches.length))releaseControl({pointerId}) }
+},true)
+window.addEventListener('pagehide',clearInput)
 let dist=([X,Z])=>hypot(x-X,z-Z),secret=()=>archive.canScan()
 function notify(s){$('toast').textContent=s;$('toast').hidden=false;alertTime=4}
 $("use").onclick=use
@@ -342,10 +378,10 @@ const left=duration-t
 t+=dt
 if(left>15&&duration-t<=15){cue(740,390,.38);notify('15 seconds remaining')}
 if(t>=duration)return screen('fail')
-let drive=(keys.w||0)-(keys.s||0),steer=(keys.d||0)-(keys.a||0)
+let drive=pressed('w')-pressed('s'),steer=pressed('d')-pressed('a')
 a+=steer*steering()*dt*(1.68-.032*abs(v))
-v+=((keys[' ']?0:drive>0?14:drive*7)-v)*(1-Math.exp(-dt*(keys[' ']?6:drive?1.3:1.65)))
-let f=sin(a),h=-cos(a),power=abs(v),flow=keys[' ']?0:.49*currentFactor()
+v+=((pressed(' ')?0:drive>0?14:drive*7)-v)*(1-Math.exp(-dt*(pressed(' ')?6:drive?1.3:1.65)))
+let f=sin(a),h=-cos(a),power=abs(v),flow=pressed(' ')?0:.49*currentFactor()
 let X=x+(f*v+(flow?river(mission,x,z,t/duration)*currentFactor():0)+flow*sin(z*.12+t*.3))*dt,Z=z+(h*v+flow*cos(x*.14+t*.25))*dt
 ;[x,z]=limit(X,Z,1.65)
 if(hypot(X-x,Z-z)>dt*2.8){
@@ -465,7 +501,7 @@ boat.position.set(x,.065*sin(clock*3),z);boat.rotation.set(.024*sin(clock*2.8)-v
 if(reduced()){boat.rotation.x=boat.rotation.z=0;boat.position.y=0;shake=0}
 craft.flash(clock,reduced(),low)
 ramp.visible=false
-pilot.userData.pose(clock,0,(keys.d||0)-(keys.a||0),reduced())
+pilot.userData.pose(clock,0,pressed('d')-pressed('a'),reduced())
 for(const p of people){
  if(p.parent===scene&&p.userData.waiting)p.visible=hypot(x-p.position.x,z-p.position.z)<(low?21:35)
  if(!p.visible)continue
