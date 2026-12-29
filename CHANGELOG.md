@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.6 — Monsoon visual upgrade
+
+- Continuous inflatable hull, outboard, deck hardware and illuminated rescue bar. Articulated pilot and residents, approach gestures, temporary boarding ramp and seated poses.
+- Added shadowed crew, stained surfaces, street wiring, streetlight glow, shaped cars, cooler fog, lightning, procedural thunder, impact spray and textured foam. Reduced motion suppresses flashing and skips the boarding transition.
+- Chrome passed the campaign and discovery suite, including ramp checks. Compared five controlled views with V0.5. Additional geometry raises rendering cost. Boarding remains a scripted transition, especially at the edge of the interaction radius. Physical device FPS and audio listening remain unverified.
+
 ## V0.5 — Gameplay and performance polish
 
 - Added three difficulty choices and separate best scores per mission and mode. Standard retains the original timers and current strength.

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-V0.5 builds on the V0.4 squash merge c4acd1c. A dependency lockfile was generated during the baseline build and included for reproducibility.
+V0.6 builds on the V0.5 squash merge a9c5aa6. A dependency lockfile was generated during the baseline build and included for reproducibility.
 
 The source of truth is the GitHub repository; use it for future development rather than passing ZIP files between conversations.
 
@@ -25,6 +25,9 @@ game/
   game.js              # Three.js scene, boat controls, physics, objectives, secrets
   astra.js             # discoveries, archive, rewards and core sequence
   preferences.js       # settings, difficulty and local records
+  models.js            # local-space procedural models and crew joints
+  storm.js             # weathered surfaces, lights and particle effects
+  capture.cjs          # controlled production screenshots
   missions.js          # dock coordinates, ordered routes, timers and canal flow
   sound.js             # Web Audio effects and mixer
   shell.html           # menus, HUD, touch controls
@@ -65,7 +68,13 @@ floodlineArchive is an eight-bit discovery mask. The first seven bits grant 100 
 
 floodlineRecords stores the highest completed score for each difficulty and mission index. floodlineSettings stores player preferences. Neither affects the discovery mask. Chrome checks both storage and gameplay using the QA build. At 1600 × 1000 the title scene measured 188 High and 94 Low draw calls after batching, down from 455 and 228 in the pre-batching V0.5 build. These are single-frame renderer counts, not physical device benchmarks.
 
-## Next milestone — V1.0
+## V0.6 visual validation
+
+Run npm run build and node capture.cjs after in game/. The script runs the production HTML using timed keyboard inputs and a controlled frame clock. Five 1200 × 750 JPEGs go in outputs/. To compare another revision, run the same capture script against that build with a different suffix. Use High quality and a clean Chrome profile for both.
+
+The title scene at 1600 × 1000 now measures 279 draw calls on High and 134 on Low. These are rendering counts only. Physical phone testing is outstanding. The crew and boat are original procedural meshes. Three.js RoundedBoxGeometry and BufferGeometryUtils are covered by the bundled MIT notice.
+
+## Next milestone — V0.7
 
 Review official challenge rules and attribution, test on hardware and across browsers, listen to the mix, deploy only the production HTML and run the hosted smoke test before submission.
 
