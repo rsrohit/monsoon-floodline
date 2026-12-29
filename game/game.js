@@ -1,5 +1,7 @@
+import {street,concrete,foamTexture,spray} from './storm.js'
+import {human,rescueCraft,car} from './models.js'
 import {createArchive} from './astra.js'
-import {startSound,driveSound,cue} from './sound.js'
+import {startSound,driveSound,cue,stormSound} from './sound.js'
 import {seconds,difficulty,currentFactor,reduced,steering,record} from './preferences.js'
 import {missions,docks,river} from './missions.js'
 let mission=0,duration=120,stops=[],completed=0
@@ -18,15 +20,32 @@ r.domElement.addEventListener('webglcontextlost',()=>window.fallback())
 $('quality').onchange=()=>{low=$('quality').value==='Low';elapsed=frames=0;resize()}
 function resize(){redraw=true;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,low?1:1.65,(low?850:1550)/innerWidth,Math.sqrt((low?650000:1900000)/(innerWidth*innerHeight))));r.setSize(innerWidth,innerHeight)}
 onresize=resize;$('quality').onchange()
-scene.background=new T.Color(0xe3b1a1);scene.fog=new T.FogExp2(0x837e96,.031)
-scene.add(new T.HemisphereLight(0xc3d4ff,0x64628c,1.38))
-let sun=new T.DirectionalLight(0xffbf88,2.45);sun.position.set(-35,42,-20);scene.add(sun)
+scene.background=new T.Color(0xe3b1a1);scene.fog=new T.FogExp2(0x4e697e,.031)
+scene.add(new T.HemisphereLight(0xa2c5ed,0x596883,1.27))
+let sun=new T.DirectionalLight(0xffd6aa,2.45);sun.position.set(-35,42,-20);scene.add(sun)
+const sprayStep=spray(scene)
+let flashAt=6.8,rumbleAt=Infinity,impact=false
+r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
+sun.castShadow=true;scene.add(sun.target)
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:80})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.018;sun.shadow.bias=-.00022
+// A distant branching discharge is only visible through breaks in the skyline.
+const bolt=new T.Group()
+function filament(coords){
+ const line=new T.Line(new T.BufferGeometry().setFromPoints(coords.map(p=>new V(...p))),
+  new T.LineBasicMaterial({color:0xcdeaff,transparent:true,fog:false}))
+ bolt.add(line)
+}
+filament([[0,34,0],[-3,28,0],[-1,26,0],[-5,18,0],[-2,19,0],[-6,10,0],[-5,11,0],[-8,4,0]])
+filament([[-5,18,0],[-12,16,0],[-11,15,0],[-16,12,0]])
+scene.add(bolt)
 const sky=new T.Mesh(new T.SphereGeometry(150,32,16),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,
  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec3 dir;void main(){
  vec3 n=normalize(dir);float h=max(0.,n.y+.023*sin(n.x*31.+sin(n.z*17.)));
- vec3 c=mix(vec3(.97,.43,.22),vec3(.045,.065,.15),smoothstep(0.,.33,h));
+ vec3 c=mix(vec3(.47,.32,.25),vec3(.013,.032,.062),smoothstep(0.,.33,h));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`
@@ -42,6 +61,7 @@ let names=['शक्ति  •  SHAKTI MART','VARUNA   मेडिकल +','
 function sign(p,x,y,z,w,h,s,c){let a=document.createElement('canvas');a.width=512;a.height=96;let ctx=a.getContext('2d');ctx.fillStyle=c;ctx.fillRect(0,0,512,96);ctx.fillStyle='ivory';ctx.textAlign='center';ctx.font='bold 49px Arial';ctx.fillText(s,256,65,486);let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);p.add(m);return m}
 function building(x,z,a,i,w=10){
 let g=group(city,x,0,z,a),n=2+Math.floor(rand()*5),H=n*3.4+4,c=[0xb97d62,0xd5ba91,0x779999,0x8996a2,0xd69974,0xb5b5aa][i%6]
+street(g,i,box)
 box(g,0,H/2-1,-4,w-.12,H+2,8,c)
 if(i%3===0){box(g,-2,H+1,-1,4,2,2,c);box(g,-2,H+2,-1,4.5,.2,2.5,white)}
 if(i%4===1)for(let u of [-4.4,4.4])box(g,u,H/2,.34,.15,H,.15,ink,round)
@@ -56,7 +76,9 @@ if(i%5===2)for(let u of [-2,2])box(g,u,y,.65,.19,3.4,1.1,white)
 if((i+j)%3===0)for(let u of [-2,-1,0,1])box(g,u,y-.48,1.22,.89,1.22,.06,[0xd45536,0x306b81,0xebb258,white][u+2])
 
 for(let k of [-3,0,3]){
-box(g,k,y,0,2,2,.2,ink);box(g,k,y,.12,1.68,1.75,.08,rand()<.34?0xffc777:glass);box(g,k,y,.21,.09,1.8,.1,c)
+box(g,k,y,0,2,2,.2,ink);box(g,k,y,.12,1.68,1.75,.08,rand()<.28?0xffb05d:glass);box(g,k,y,.21,.09,1.8,.1,ink)
+box(g,k,y+.34,.21,1.8,.075,.1,ink)
+if((i+j+k)%4===0)box(g,k+.55,y,.19,.53,1.74,.055,0x54423a)
 }
 box(g,0,y-1.24,.48,w,.25,1.4,0x656965)
 for(let q=0;q<3;q++)box(g,0,y-1+q*.38,1.1,w,.068,.07,ink)
@@ -77,8 +99,7 @@ let solids=[]
 function solid(x,z,w,d){solids.push({x,z,w:w/2,d:d/2})}
 for(let [x,z,a] of [[6,36,.2],[-6,15,-.2],[32,-6,1.6],[44,25,.1],[56,44,.3],[18,54,1.4],[7,24,.2],[-7,24,-.2]]){
 let g=group(city,x,0,z,a);solid(x,z,a>1?4.6:2.4,a>1?2.4:4.6)
-box(g,0,0,0,2.2,.8,4.6,rand()<.5?0xd8a828:0xa53020);box(g,0,.6,0,1.9,.78,2.8,ink);box(g,0,1,0,2,.14,2.85,white)
-for(let k of [-1,1]){box(g,k*.92,.68,0,.12,.7,.14,white);box(g,k*.75,.26,2.32,.5,.2,.1,white)}
+car(g,rand()<.5?0xeaa319:0x922723)
 }
 // Two islands form the banks of the east-west channel.
 for(const z of [14.4,45.6])solid(25,z,32.6,11.4)
@@ -107,76 +128,54 @@ for(let i=0;i<5;i++){
 box(mast,0,15.6,0,.55,.56,.55,gold)
 sign(mast,3,6,-.5,6,1.3,'HIGH GROUND','#14585b').rotation.y=PI
 
-function person(g,x,y,z,c){let p=group(g,x,y,z);for(let k of [-1,1]){
-box(p,.14*k,.36,0,.21,.7,.28,ink,round)
-box(p,.14*k,.09,.04,.22,.18,.4,ink)
-box(p,k*.3,1,0,.17,.56,.19,c,round).rotation.z=k*.28
-box(p,k*.11,1.59,.194,.047,.048,.045,ink)
-}
-box(p,0,1,0,.66,.59,.47,orange,round)
-for(let y of [.83,1.18])box(p,0,y,0,.69,.079,.49,white,round)
-box(p,0,1,0,.59,.73,.4,c);box(p,0,1.58,0,.43,.47,.43,0x935738,round);box(p,0,1.8,0,.48,.18,.47,ink,round);if(g!==boat)box(p,.44,1.48,0,.17,.86,.2,c).rotation.z=-.38;return p}
 docks.forEach(([x,z,s],i)=>{
 let g=group(city,x,0,z,[PI/2,0,-PI/2,PI,PI/2,-PI/2][i]);solid(x,z,4,4);box(g,0,0,0,4,2.2,4,0x886455);box(g,0,1.15,0,4.3,.25,4.3,white)
 box(g,-1.5,2.9,-1,.075,3.5,.075,ink);box(g,-.84,4.2,-1,1.28,.74,.1,i===3?0x00ffbc:orange);sign(g,0,.65,2.02,3.8,.75,i===3?'✚  EVAC  01':i===4?'SUPPLY':i===5?'✚  HOSPITAL':'SOS   /   0'+(i+1),'#aa3119')
 })
-const people=Array.from({length:8},(_,i)=>person(scene,0,0,0,[gold,0x23baac,0xe13c61,orange][i%4]))
-const buildings=[]
+const people=Array.from({length:8},(_,i)=>human(scene,i))
+const buildings=[],weathered=concrete()
 city.updateMatrixWorld()
 for(let lit of [true,false])for(let geo of [cube,round]){
-let arr=[];city.traverse(m=>{if(m.geometry===geo&&([0xffc777,gold].includes(m.material.color.getHex())===lit))arr.push(m)})
-let batch=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial:new T.MeshLambertMaterial,arr.length)
+let arr=[];city.traverse(m=>{if(m.geometry===geo&&([0xffb05d,gold].includes(m.material.color.getHex())===lit))arr.push(m)})
+let batch=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial:weathered,arr.length);batch.receiveShadow=!lit
 arr.forEach((m,i)=>{batch.setMatrixAt(i,m.matrixWorld);batch.setColorAt(i,m.material.color);m.removeFromParent()});scene.add(batch);buildings.push(batch)}
 const flatWater=new T.Mesh(new T.PlaneGeometry(320,320),new T.MeshBasicMaterial())
 flatWater.rotation.x=-PI/2;scene.add(flatWater)
 let water=new Reflector(new T.PlaneGeometry(320,320),{textureWidth:512,textureHeight:512,multisample:0})
 water.rotation.x=-PI/2;scene.add(water)
 let mat=water.material;mat.uniforms.time={value:0}
+mat.uniforms.hull={value:new T.Vector3()}
 mat.vertexShader='varying vec2 p;\n'+mat.vertexShader.replace('vUv =','p=position.xy; vUv =')
-mat.fragmentShader='varying vec2 p; uniform float time;\n'+mat.fragmentShader.replace(/vec4 base =[\s\S]*?1\.0 \);/,`
+mat.fragmentShader='varying vec2 p; uniform float time;uniform vec3 hull;\n'+mat.fragmentShader.replace(/vec4 base =[\s\S]*?1\.0 \);/,`
 float t=time;
 float a=sin(p.y*6.+t*3.+sin(p.x*2.+t))+sin(p.x*3.+p.y*4.-t*2.)*.6+sin(p.y*24.+sin(p.x*8.)*2.+t*5.)*.29;
 // Stagger rain impacts on the surface in world space.
-vec2 drops=p*1.5+vec2(.25*sin(p.y*3.),.29*cos(p.x*3.));
+vec2 drops=p*2.6+vec2(.25*sin(p.y*3.),.29*cos(p.x*3.));
 vec2 cell=floor(drops);
 float phase=fract(t*1.8+fract(sin(dot(cell,vec2(17.3,91.4)))*43758.54));
 float ring=length(fract(drops)-.5);
 float ripple=(1.-smoothstep(.0,.045,abs(ring-.46*phase)))*(1.-phase);
 a+=.31*ripple;
-vec2 uv=vUv.xy/vUv.w+vec2(.004*sin(p.x*5.+a),.018*a);
+vec2 dir=vec2(sin(hull.z),cos(hull.z));
+vec2 delta=p-hull.xy;
+float behind=-dot(dir,delta);
+float lateral=abs(dot(vec2(dir.y,-dir.x),delta));
+float contact=1.-smoothstep(.72,1.48,length(vec2(lateral/1.38,behind/2.64)));
+float chop=sin(dot(p,vec2(8.,4.))+t*3.+sin(p.x*10.+p.y*4.+t));
+a+=.22*chop;
+vec2 uv=vUv.xy/vUv.w+vec2(.0024*sin(p.x*5.+a),.012*a);
 vec3 refl=texture2D(tDiffuse,uv).rgb;
-gl_FragColor=vec4(mix(vec3(.032,.102,.124)+a*.017,refl,.54)+.037*ripple+.19*smoothstep(1.68,1.9,a),1.);`)
+gl_FragColor=vec4((mix(vec3(.011,.047,.061)+a*.008,refl,.59)+.021*ripple+.21*smoothstep(1.77,2.09,a))*(1.-.76*contact),1.);`)
 flatWater.material=new T.ShaderMaterial({uniforms:mat.uniforms,
-vertexShader:mat.vertexShader,fragmentShader:mat.fragmentShader.replace('texture2D(tDiffuse,uv).rgb','vec3(.17,.25,.35)+a*.025')})
+vertexShader:mat.vertexShader,fragmentShader:mat.fragmentShader.replace('texture2D(tDiffuse,uv).rgb','vec3(.045,.086,.115)+a*.018')})
 let boat=group(scene)
-box(boat,0,.22,0,2.34,.58,4.55,ink)
-box(boat,0,.5,0,2.3,.36,4.52,white)
-for(let k of [-1,1]){
-box(boat,k*1.14,.66,.18,.5,4.35,.5,orange,round).rotation.x=PI/2
-box(boat,k*.62,.65,-2.19,.41,1.55,.41,orange,round).rotation.set(PI/2,0,-k*.99)
-for(let j of [-1.3,0,1.4])box(boat,k*1.14,.66,j,.42,.54,.19,ink,round).rotation.x=PI/2
-box(boat,k*.88,1.42,1.64,.09,1.6,.09,white)
-box(boat,k*.59,2.34,1.64,.48,.22,.28,k<0?0xff1909:0x009bff)
-}
-box(boat,0,2.19,1.64,1.96,.14,.24,white);box(boat,0,2.79,1.64,.055,1.1,.055,ink)
-box(boat,0,1,-1,1.55,.71,.7,orange);box(boat,0,1.52,-1.19,1.56,.55,.09,glass).rotation.x=.27
-box(boat,0,.72,2.46,.81,.96,.76,ink);box(boat,0,1.2,2.46,.74,.055,.68,0x485867)
-sign(boat,0,.56,2.28,1.98,.38,'RESCUE  07','#cc4012')
-// Tapered bow, side ropes, reflective bands and flotation ring.
-const bow=new T.Mesh(new T.ConeGeometry(1.19,1.65,16),materials[orange])
-bow.rotation.x=-PI/2;bow.scale.z=.37;bow.position.set(0,.45,-2.17);boat.add(bow)
-for(let k of [-1,1]){
- for(let j of [-1.78,-.74,.81,1.83])box(boat,k*1.14,.66,j,.52,.14,.52,white,round).rotation.x=PI/2
- box(boat,k*1.15,.95,0,.052,.052,3.8,ink)
- for(let j of [-1.83,0,1.83])box(boat,k*1.15,.9,j,.1,.19,.11,ink)
- box(boat,k*.65,.9,2.2,.54,.35,.19,orange)
- box(boat,k*.65,.91,2.31,.47,.09,.04,white)
-}
-const ring=new T.Mesh(new T.TorusGeometry(.35,.097,10,32),materials[orange])
-ring.position.set(.58,1.56,1.78);boat.add(ring)
-for(let k of [-1,1])box(boat,.58+k*.35,1.56,1.78,.19,.14,.21,white)
-let pilot=person(boat,0,.32,-.36,orange);box(pilot,0,1.85,0,.53,.25,.53,gold,round)
-let kit=group(boat,-.56,.92,1.05);box(kit,0,0,0,.76,.51,.74,white);box(kit,0,.27,0,.45,.02,.14,0xde2111);box(kit,0,.27,0,.14,.02,.45,0xde2111)
+const craft=rescueCraft(boat),kit=craft.kit
+const ramp=group(boat)
+box(ramp,0,0,0,.74,.065,1,0x4d626a)
+for(const k of [-1,1])box(ramp,k*.34,.04,0,.052,.058,1,gold)
+ramp.visible=false
+const pilot=human(boat,0,true)
+pilot.position.set(0,.61,-.38);pilot.rotation.y=PI
 let debris=[[-3,24],[0,24],[3,24],[22,2],[50,30],[35,59],[-4,41],[53,17],[17,26],[17,28],[17,30],[17,32],[17,34],[32,28],[32,31]].map(([x,z])=>{
 let g=group(scene);box(g,0,0,0,1.65,1.19,1.65,0x955629)
 for(let k of [-.53,.53]){box(g,k,0,0,.14,1.24,1.7,0x422e22);box(g,0,0,k,1.7,1.24,.14,0x422e22)}
@@ -201,7 +200,7 @@ let rainGeo=new T.BufferGeometry,pts=[]
 for(let i=0;i<3400;i++){let x=rand()*48-24,y=rand()*31,z=rand()*48-24;pts.push(x,y,z,x+.07,y-.54,z)}
 rainGeo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
 let rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xdffaff,transparent:true,opacity:.32}));scene.add(rain)
-let foam=new T.InstancedMesh(round,new T.MeshBasicMaterial({color:0xd7ffff,transparent:true,opacity:.55}),180),dummy=new T.Object3D;scene.add(foam)
+let foam=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-PI/2),new T.MeshBasicMaterial({map:foamTexture(),color:0xd7ffff,transparent:true,depthWrite:false,opacity:.49}),180),dummy=new T.Object3D;scene.add(foam)
 let trail=[],keys={},mode,x,z,v,a,n,t,alertTime=0,shake=0,clock=0
 const archive=createArchive(scene,foam,sign)
 $('log').onclick=archive.open
@@ -219,10 +218,11 @@ duration=seconds(mission)
 stops=missions[mission].route.map(i=>docks[i])
 $('mission').textContent='0'+(mission+1)+' / '+missions[mission].name
 
-hits=heading=0;lastHit=-2;boom=8;shake=0;x=0;z=54;v=a=n=t=0;trail=[];foam.count=0;kit.visible=mission===0;alertTime=0;$('toast').hidden=true
+ramp.visible=false;hits=heading=0;lastHit=-2;boom=8;shake=0;x=0;z=54;v=a=n=t=0;trail=[];foam.count=0;kit.visible=mission===0;alertTime=0;$('toast').hidden=true
 people.forEach((p,i)=>{
- scene.add(p)
+ scene.add(p);p.userData.arrival=null
  p.visible=!!stops[i]&&i%4!==3&&!cargo()
+ p.userData.waiting=p.visible
  if(!p.visible)return
  p.position.set(stops[i][0]+(i===6?1:0),1.28,stops[i][1])
  p.rotation.set(0,0,0);p.scale.setScalar(1)
@@ -309,11 +309,12 @@ if(cargo()){
 }
 const seat=load()
 if(seat===3){
- for(const p of people)if(p.parent===boat)p.visible=false
+ for(const p of people)if(p.parent===boat){p.visible=false;p.userData.arrival=null}
  n++;notify('Three safe · Second team at supply pier');return
 }
-let p=people[n];boat.add(p);p.scale.setScalar(.74);p.rotation.set(0,PI,0)
-p.position.set([.59,-.59,0][seat],.44,[.62,.62,1.42][seat])
+const p=people[n]
+p.userData.arrival={start:clock,seat,from:p.position.clone(),progress:0}
+boat.attach(p)
 if(n===1)kit.visible=false
 n++
 notify(storm()?(seat===2?'Full crew · Return to High Ground':'Resident aboard · '+load()+' / 3'):['Resident aboard · Turn right for clinic','Kit delivered · Second resident aboard','All aboard · Return to Evac'][seat])
@@ -338,7 +339,7 @@ let f=sin(a),h=-cos(a),power=abs(v),flow=keys[' ']?0:.49*currentFactor()
 let X=x+(f*v+(flow?river(mission,x,z,t/duration)*currentFactor():0)+flow*sin(z*.12+t*.3))*dt,Z=z+(h*v+flow*cos(x*.14+t*.25))*dt
 ;[x,z]=limit(X,Z,1.65)
 if(hypot(X-x,Z-z)>dt*2.8){
- if(power>5&&t-lastHit>1){lastHit=t;hits++;shake=reduced()?0:.24;cue(150,28);notify('Hard impact · '+Math.max(0,500-hits*100)+' handling bonus left')}
+ if(power>5&&t-lastHit>1){lastHit=t;hits++;impact=true;stormSound(false);shake=reduced()?0:.24;cue(150,28);notify('Hard impact · '+Math.max(0,500-hits*100)+' handling bonus left')}
  v*=.71
 }
 for(let d of debris){
@@ -355,7 +356,7 @@ if(power>1)for(let k of [-1,1]){let s=k*(1+rand()*.38);trail.push({x:x-f*1.7+s*c
 while(trail.length>(low?100:180))trail.shift()
 for(const q of trail)q.life-=dt*.78
 while(trail.length&&trail[0].life<=.01)trail.shift()
-trail.forEach((q,i)=>{dummy.position.set(q.x+=q.dx*dt,.05+rand()*.045+Math.max(0,q.life-.73)*power*.14*rand(),q.z+=q.dz*dt);dummy.scale.set(.44*q.life,.08,.62*q.life);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix)})
+trail.forEach((q,i)=>{dummy.position.set(q.x+=q.dx*dt,.05+rand()*.045+Math.max(0,q.life-.73)*power*.14*rand(),q.z+=q.dz*dt);dummy.scale.set(1.05*q.life+.46,1,1.62*q.life+.33);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix)})
 foam.count=trail.length;foam.instanceMatrix.needsUpdate=true;foam.frustumCulled=false
 $('toast').hidden=(alertTime-=dt)<=0
 }
@@ -367,6 +368,7 @@ function hud(){
 archive.update(x,z,v,a,debris,clock)
 let s=stops[n],d=dist(s),angle=Math.atan2(s[0]-x,z-s[1])-a,near=d<=8||secret()
 const scan=secret()&&d>8
+if((d<=8||alertTime>0)&&!secret())$('meter').hidden=true
 updateText('obj',cargo()?['Load medical kit','Deliver medicine','Return to pier'][n]:load()===3?'Evacuate crew':mission===0&&n===1?'Deliver kit + rescue':'Rescue resident '+(n-Math.floor(n/4)+1))
 $('stats').classList.toggle('urgent',duration-t<=15)
 updateText('stats',count()+' • '+fmt(Math.ceil(duration-t)))
@@ -415,14 +417,66 @@ if(streaks.visible){
 city.position.y=-.94*surge
 for(const b of buildings)b.position.y=city.position.y
 for(const p of people)if(p.parent===scene)p.position.y=1.28+city.position.y
-scene.fog.density=.031+.022*surge
-sun.intensity=2.45-1.6*surge
-rain.material.opacity=.32+.31*surge
+scene.fog.density=.036+.021*surge
+if(clock>=flashAt){rumbleAt=clock+.83;flashAt=clock+13.9}
+if(clock>=rumbleAt){rumbleAt=Infinity;if(mode==='run')stormSound(true)}
+const lightning=reduced()?0:Math.max(0,1-Math.abs(clock-(rumbleAt-.64))/.22)
+sun.position.set(x-14,31,z+12);sun.target.position.set(x,0,z)
+bolt.visible=lightning>0
+if(bolt.visible){
+ bolt.position.set(x+sin(a)*47,0,z-cos(a)*47)
+ bolt.rotation.y=-a
+ for(const segment of bolt.children)segment.material.opacity=lightning*.76
+}
+sun.intensity=1.59-.86*surge+lightning*2.5
+sun.castShadow=!low
+scene.fog.color.setRGB(.061+.17*lightning,.119+.2*lightning,.175+.24*lightning)
+mat.uniforms.hull.value.set(x,-z,a)
+sprayStep(dt,x,z,a,abs(v),impact,low);impact=false
+rain.material.opacity=.39+.24*surge
 let intro=mode==='start'||mode==='brief'
 boat.position.set(x,.065*sin(clock*3),z);boat.rotation.set(.024*sin(clock*2.8)-v*.003,-a,.047*sin(clock*2),'YXZ')
 if(reduced()){boat.rotation.x=boat.rotation.z=0;boat.position.y=0;shake=0}
+craft.flash(clock,reduced(),low)
+ramp.visible=false
+pilot.userData.pose(clock,0,(keys.d||0)-(keys.a||0),reduced())
+for(const p of people){
+ if(p.parent===scene&&p.userData.waiting)p.visible=hypot(x-p.position.x,z-p.position.z)<(low?21:35)
+ if(!p.visible)continue
+ const entry=p.userData.arrival
+ if(!entry){
+  p.rotation.y=Math.atan2(x-p.position.x,z-p.position.z)
+  p.userData.pose(clock,0,0,reduced())
+  continue
+ }
+ const {seat,start,from}=entry
+ const u=entry.progress=reduced()?1:Math.min(1,Math.max(entry.progress,(clock-start)/1.24,abs(v)/6))
+ const walk=Math.min(1,u/.7),sit=Math.max(0,(u-.7)/.3)
+ const settle=sit*sit*(3-2*sit)
+ const pos=new V([.5,-.5,0][seat],.27,seat===2?1.53:.71)
+ let yaw=PI
+ if(u<1){
+  const startPoint=boat.worldToLocal(from.clone())
+  const side=Math.abs(startPoint.x)>.6?Math.sign(startPoint.x):seat===1?-1:1
+  const landing=new V(side*1.26,.972,.59)
+  const stride=landing.clone().sub(startPoint)
+  const length=stride.length()
+  ramp.visible=u<.85
+  ramp.scale.z=length
+  ramp.position.copy(startPoint).lerp(landing,.5);ramp.position.y-=.05
+  ramp.quaternion.setFromUnitVectors(new V(0,0,1),stride.normalize())
+  const feet=startPoint.lerp(landing,walk)
+  feet.y+=.073*Math.abs(sin(walk*PI*4))
+  pos.lerpVectors(feet,pos,settle)
+  const facing=Math.atan2(stride.x,stride.z)
+  yaw=facing+Math.atan2(sin(PI-facing),cos(PI-facing))*settle
+ }
+ p.position.copy(pos);p.rotation.set(0,yaw,0)
+ p.scale.setScalar(1-.08*settle)
+ p.userData.pose(clock,settle,0,reduced(),walk)
+}
 mat.uniforms.time.value=clock
-beacon.position.set(stops[n][0],8,stops[n][1]);beacon.visible=!intro
+beacon.position.set(stops[n][0],8,stops[n][1]);beacon.visible=!intro&&dist(stops[n])>10
 if(intro){cam.near=.12;cam.updateProjectionMatrix();cam.position.set(-5,3.4,60);cam.lookAt(innerWidth<640?0:-1.5,1,innerWidth<640?54:49)}
 else{
 driveSound(abs(v),mode==='run')
@@ -452,5 +506,5 @@ if(__QA__){r.info.autoReset=false;r.info.reset()}
 r.render(scene,cam)
 if(__QA__)window.frameStats={draws:r.info.render.calls,triangles:r.info.render.triangles,pixels:r.domElement.width*r.domElement.height}
 }
-if(__QA__)window.inspectFlood=()=>({difficulty:difficulty(),duration,mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found:archive.has(0),signals:archive.total(),xp:archive.xp(),kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
+if(__QA__)window.inspectFlood=()=>({boarding:ramp.visible,difficulty:difficulty(),duration,mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found:archive.has(0),signals:archive.total(),xp:archive.xp(),kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
 reset();foam.count=0;screen('start');requestAnimationFrame(loop)
