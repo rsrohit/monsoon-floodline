@@ -2,7 +2,7 @@
 
 A cinematic 3D browser-based rescue adventure set in **Varuna City**, a fictional Indian metropolis overwhelmed by a catastrophic monsoon.
 
-> **V0.6** — Three playable missions, an interconnected canal and eight optional discoveries. Mission wins persist locally where storage is available.
+> **V0.6.5** — Three playable missions, an interconnected canal and eight optional discoveries. Mission wins persist locally where storage is available.
 
 ## The game
 
@@ -14,7 +14,7 @@ Your boat's wake is more than a visual effect. Use it to push lightweight floati
 
 Select **Options** on the title screen to choose Relaxed, Standard or Expert. Each mission keeps a separate local best for each difficulty. Adjust steering, motion, HUD contrast and alert volume on the title or pause screen.
 
-V0.6 adds articulated crew, an inflatable rescue boat, a boarding ramp and storm effects. Select High for reflections and dynamic shadows. Reduced motion disables lightning flashes and the emergency light pulse.
+V0.6.5 adds animated floodwater, foam around obstacles, leaning vehicles and detailed landings. V0.6 introduced articulated crew, an inflatable rescue boat, a boarding ramp and storm effects. Select High for reflections and dynamic shadows. Reduced motion disables lightning flashes and the emergency light pulse.
 
 ### Missions
 
