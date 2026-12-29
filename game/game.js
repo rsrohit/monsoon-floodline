@@ -1,5 +1,6 @@
 import {createArchive} from './astra.js'
 import {startSound,driveSound,cue} from './sound.js'
+import {seconds,difficulty,currentFactor,reduced,steering,record} from './preferences.js'
 import {missions,docks,river} from './missions.js'
 let mission=0,duration=120,stops=[],completed=0
 try{completed=Number(localStorage.floodlineWins)||0}catch{}
@@ -11,12 +12,12 @@ const count=()=>cargo()?['Collect kit','Kit aboard','Delivered'][n]:load()+'/3 a
 let redraw=true,low=false,elapsed=0,frames=0,heading=0,boom=8,hits=0,lastHit=-2
 import * as T from 'three'
 import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
-const $=id=>document.getElementById(id),scene=new T.Scene,cam=new T.PerspectiveCamera(59,1,.12,240),r=new T.WebGLRenderer({antialias:true}),V=T.Vector3,{sin,cos,abs,hypot,PI}=Math
-document.body.append(r.domElement)
+const $=id=>document.getElementById(id),scene=new T.Scene,cam=new T.PerspectiveCamera(59,1,.12,240),r=new T.WebGLRenderer({canvas:window.floodCanvas}),V=T.Vector3,{sin,cos,abs,hypot,PI}=Math
+document.body.append(r.domElement);delete window.floodCanvas
 r.domElement.addEventListener('webglcontextlost',()=>window.fallback())
 $('quality').onchange=()=>{low=$('quality').value==='Low';elapsed=frames=0;resize()}
-function resize(){redraw=true;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,low?1:1.65,(low?850:1550)/innerWidth));r.setSize(innerWidth,innerHeight)}
-onresize=resize;resize()
+function resize(){redraw=true;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio,low?1:1.65,(low?850:1550)/innerWidth,Math.sqrt((low?650000:1900000)/(innerWidth*innerHeight))));r.setSize(innerWidth,innerHeight)}
+onresize=resize;$('quality').onchange()
 scene.background=new T.Color(0xe3b1a1);scene.fog=new T.FogExp2(0x837e96,.031)
 scene.add(new T.HemisphereLight(0xc3d4ff,0x64628c,1.38))
 let sun=new T.DirectionalLight(0xffbf88,2.45);sun.position.set(-35,42,-20);scene.add(sun)
@@ -180,6 +181,22 @@ let debris=[[-3,24],[0,24],[3,24],[22,2],[50,30],[35,59],[-4,41],[53,17],[17,26]
 let g=group(scene);box(g,0,0,0,1.65,1.19,1.65,0x955629)
 for(let k of [-.53,.53]){box(g,k,0,0,.14,1.24,1.7,0x422e22);box(g,0,0,k,1.7,1.24,.14,0x422e22)}
 return {g,x,z}})
+// Batch rigid parts in local space so boats, residents and debris still move independently.
+const rigidMaterial=new T.MeshLambertMaterial()
+for(const parent of [boat,pilot,kit,...people,...debris.map(d=>d.g)]){
+ for(const geometry of [cube,round]){
+  const parts=parent.children.filter(child=>child.geometry===geometry)
+  if(parts.length<2)continue
+  const batch=new T.InstancedMesh(geometry,rigidMaterial,parts.length)
+  parts.forEach((part,index)=>{
+   part.updateMatrix()
+   batch.setMatrixAt(index,part.matrix)
+   batch.setColorAt(index,part.material.color)
+   parent.remove(part)
+  })
+  parent.add(batch)
+ }
+}
 let rainGeo=new T.BufferGeometry,pts=[]
 for(let i=0;i<3400;i++){let x=rand()*48-24,y=rand()*31,z=rand()*48-24;pts.push(x,y,z,x+.07,y-.54,z)}
 rainGeo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
@@ -198,7 +215,7 @@ function scanEcho(){
  if(!$('reveal').hidden){mode='core';keys={};$('hud').hidden=true;driveSound(0,false)}
 }
 function reset(){
-duration=missions[mission].seconds
+duration=seconds(mission)
 stops=missions[mission].route.map(i=>docks[i])
 $('mission').textContent='0'+(mission+1)+' / '+missions[mission].name
 
@@ -212,10 +229,29 @@ people.forEach((p,i)=>{
 })
 debris.forEach(d=>{d.g.rotation.y=0;d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0})
 }
+function updateRules(){
+ $('rules').textContent=(mode==='pause'?'Choose difficulty on the title screen. ':'')+missions[mission].name+' · '+fmt(seconds(mission))+' · '+({'Relaxed':'Gentler current','Standard':'Normal current','Expert':'Stronger current'})[difficulty()]+'. Each difficulty has separate records.'
+}
+$('difficulty').onchange=updateRules
+$('prefs').onclick=()=>{
+ $('difficulty').disabled=mode!=='start'
+ updateRules()
+ $('options').showModal()
+}
+$('done').onclick=()=>$('options').close()
+$('options').onclose=()=>{
+ if(mode==='start'){reset();screen('start')}
+}
+function lastFrameReset(){
+ if(!__QA__)last=performance.now()
+}
 function screen(m){
-mode=m;driveSound(0,false);keys={};$('hud').hidden=m!=='run';$('screen').hidden=m==='run'
+mode=m;lastFrameReset();driveSound(0,false);keys={};$('hud').hidden=m!=='run';$('screen').hidden=m==='run'
 if(m==='run')return
 const current=missions[mission]
+const score=3500+Math.max(0,Math.floor(duration-t))*20+Math.max(0,500-100*hits)
+$('record').textContent=difficulty()+' / '+record(mission,m==='win'?score:0)
+
 if(m==='win'){
  completed|=1<<mission
  try{localStorage.floodlineWins=String(completed)}catch{}
@@ -237,7 +273,7 @@ let [tag,title,copy,btn]={
 start:['VARUNA CITY   /   18:42 IST','MONSOON<br><em>FLOODLINE</em>', ['Three rooftop calls. Bring everyone home before the next surge.','Race upriver with emergency medicine. Choose your route through Riverside.','Two evacuation runs before the storm cuts off High Ground.'][mission],current.name+' →'],
 brief:['MISSION 0'+(mission+1)+' / '+fmt(duration),current.name.toUpperCase().replace(' ','<br><em>')+'</em>',current.intro+' Brake within 8 m. E or tap to interact.','Launch boat →'],
 pause:[current.name,'ON HOLD',count(),'Resume'],
-win:[current.name+' / COMPLETE',cargo()?'KIT<br><em>DELIVERED</em>':'ALL<br><em>SAFE</em>',summary+'<br>Time '+fmt(t)+' · Score '+(3500+Math.floor(duration-t)*20+Math.max(0,500-100*hits))+' pts<br>Hard impacts · '+hits,'Play again'],
+win:[current.name+' / COMPLETE',cargo()?'KIT<br><em>DELIVERED</em>':'ALL<br><em>SAFE</em>',summary+'<br>Time '+fmt(t)+' · Score '+score+' pts<br>Hard impacts · '+hits,'Play again'],
 fail:[current.name+' / TIME UP','SURGE<br><em>ARRIVED</em>',count()+' · Mission incomplete.','Try again']
 }[m]
 $('tag').textContent=tag;$('title').innerHTML=title;$('copy').innerHTML=copy;$('go').textContent=btn;$('retry').hidden=m!=='pause'
@@ -251,9 +287,10 @@ $('menu').onclick=()=>{reset();screen('start')}
 $('next').onclick=()=>{mission++;reset();screen('brief')}
 function pause(){if(mode==='run')screen('pause');else if(mode==='pause')screen('run')}
 $('pause').onclick=pause
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="run")pause();last=performance.now()})
 onblur=()=>{keys={};if(mode==='run')pause()}
 function key(e){return ({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.key]||e.key.toLowerCase()}
-onkeydown=e=>{if($('archive').open)return;let k=key(e);if(k===' '&&mode==='run')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use();if(k==='q')scanEcho()}keys[k]=1}
+onkeydown=e=>{if($('archive').open||$('options').open||e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;let k=key(e);if(k===' '&&mode==='run')e.preventDefault();if(!e.repeat){if(k==='p'||k==='escape')pause();if(k==='e')use();if(k==='q')scanEcho()}keys[k]=1}
 onkeyup=e=>keys[key(e)]=0
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onlostpointercapture=()=>keys[b.dataset.k]=0})
 let dist=([X,Z])=>hypot(x-X,z-Z),secret=()=>archive.canScan()
@@ -290,15 +327,18 @@ if(u>0&&w>0){if(u<w)X+=Math.sign(dx||1)*u;else Z+=Math.sign(dz||1)*w}}
 return [X,Z]
 }
 function tick(dt){
-t+=dt;if(t>=duration)return screen('fail')
+const left=duration-t
+t+=dt
+if(left>15&&duration-t<=15){cue(740,390,.38);notify('15 seconds remaining')}
+if(t>=duration)return screen('fail')
 let drive=(keys.w||0)-(keys.s||0),steer=(keys.d||0)-(keys.a||0)
-a+=steer*dt*(1.68-.032*abs(v))
+a+=steer*steering()*dt*(1.68-.032*abs(v))
 v+=((keys[' ']?0:drive>0?14:drive*7)-v)*(1-Math.exp(-dt*(keys[' ']?6:drive?1.3:1.65)))
-let f=sin(a),h=-cos(a),power=abs(v),flow=keys[' ']?0:.49
-let X=x+(f*v+(flow?river(mission,x,z,t/duration):0)+flow*sin(z*.12+t*.3))*dt,Z=z+(h*v+flow*cos(x*.14+t*.25))*dt
+let f=sin(a),h=-cos(a),power=abs(v),flow=keys[' ']?0:.49*currentFactor()
+let X=x+(f*v+(flow?river(mission,x,z,t/duration)*currentFactor():0)+flow*sin(z*.12+t*.3))*dt,Z=z+(h*v+flow*cos(x*.14+t*.25))*dt
 ;[x,z]=limit(X,Z,1.65)
 if(hypot(X-x,Z-z)>dt*2.8){
- if(power>5&&t-lastHit>1){lastHit=t;hits++;shake=.24;cue(150,28);notify('Hard impact · '+Math.max(0,500-hits*100)+' handling bonus left')}
+ if(power>5&&t-lastHit>1){lastHit=t;hits++;shake=reduced()?0:.24;cue(150,28);notify('Hard impact · '+Math.max(0,500-hits*100)+' handling bonus left')}
  v*=.71
 }
 for(let d of debris){
@@ -312,25 +352,32 @@ d.vx*=Math.exp(-dt*1.6);d.vz*=Math.exp(-dt*1.6)
 ;[p.x,p.z]=limit(p.x+dt*d.vx,p.z+dt*d.vz,.84);d.g.rotation.y+=dt*(d.vx+d.vz)*.35
 }
 if(power>1)for(let k of [-1,1]){let s=k*(1+rand()*.38);trail.push({x:x-f*1.7+s*cos(a),z:z-h*1.7+s*sin(a),dx:s*cos(a),dz:s*sin(a),life:1})}
-trail=trail.slice(-180).filter(q=>(q.life-=dt*.78)>.01)
+while(trail.length>(low?100:180))trail.shift()
+for(const q of trail)q.life-=dt*.78
+while(trail.length&&trail[0].life<=.01)trail.shift()
 trail.forEach((q,i)=>{dummy.position.set(q.x+=q.dx*dt,.05+rand()*.045+Math.max(0,q.life-.73)*power*.14*rand(),q.z+=q.dz*dt);dummy.scale.set(.44*q.life,.08,.62*q.life);dummy.updateMatrix();foam.setMatrixAt(i,dummy.matrix)})
 foam.count=trail.length;foam.instanceMatrix.needsUpdate=true;foam.frustumCulled=false
 $('toast').hidden=(alertTime-=dt)<=0
+}
+function updateText(id,value){
+ const node=$(id)
+ if(node.textContent!==value)node.textContent=value
 }
 function hud(){
 archive.update(x,z,v,a,debris,clock)
 let s=stops[n],d=dist(s),angle=Math.atan2(s[0]-x,z-s[1])-a,near=d<=8||secret()
 const scan=secret()&&d>8
-$('obj').textContent=cargo()?['Load medical kit','Deliver medicine','Return to pier'][n]:load()===3?'Evacuate crew':mission===0&&n===1?'Deliver kit + rescue':'Rescue resident '+(n-Math.floor(n/4)+1)
-$('stats').textContent=count()+' • '+fmt(Math.ceil(duration-t))
-$('speed').textContent=Math.round(abs(v)*3.6)+' km/h'
+updateText('obj',cargo()?['Load medical kit','Deliver medicine','Return to pier'][n]:load()===3?'Evacuate crew':mission===0&&n===1?'Deliver kit + rescue':'Rescue resident '+(n-Math.floor(n/4)+1))
+$('stats').classList.toggle('urgent',duration-t<=15)
+updateText('stats',count()+' • '+fmt(Math.ceil(duration-t)))
+updateText('speed',Math.round(abs(v)*3.6)+' km/h')
 $('me').setAttribute('transform','translate('+x+' '+z+') rotate('+a*180/PI+')')
 $('goal').setAttribute('cx',s[0]);$('goal').setAttribute('cy',s[1])
-$('label').textContent=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/PI)%8+8)%8]+'  '+s[2]+'  ·  '+Math.ceil(d)+' m'
+updateText('label',['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/PI)%8+8)%8]+'  '+s[2]+'  ·  '+Math.ceil(d)+' m')
 $('use').hidden=!near||abs(v)>3
-$('use').textContent='E / '+(scan?'Scan signal':cargo()?['Load kit','Deliver','Dock'][n]:load()===3?'Evacuate':!mission&&n===1?'Deliver + board':'Board resident')
-const flow=river(mission,x,z,t/duration)
-$('hint').textContent=near?(abs(v)>3?'Brake to interact':'Hold brake to anchor'):flow?'← West current · '+abs(flow).toFixed(1)+' m/s · Keep throttle on':storm()?'Water +'+(t/duration*.94).toFixed(2)+' m · Run '+(1+Math.floor(n/4))+'/2':cargo()&&n===1?'Bridge shortcut or outer loop':n===0&&z<45&&z>17?'WakeShift · Accelerate through the crates':'Follow amber • Turn in place to line up'
+updateText('use','E / '+(scan?'Scan signal':cargo()?['Load kit','Deliver','Dock'][n]:load()===3?'Evacuate':!mission&&n===1?'Deliver + board':'Board resident'))
+const flow=river(mission,x,z,t/duration)*currentFactor()
+updateText('hint',near?(abs(v)>3?'Brake to interact':'Hold brake to anchor'):flow?'← West current · '+abs(flow).toFixed(1)+' m/s · Keep throttle on':storm()?'Water +'+(t/duration*.94).toFixed(2)+' m · Run '+(1+Math.floor(n/4))+'/2':cargo()&&n===1?'Bridge shortcut or outer loop':n===0&&z<45&&z>17?'WakeShift · Accelerate through the crates':'Follow amber • Turn in place to line up')
 }
 // Whitecaps trace the current without requiring particle textures.
 const streaks=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xbde9ef,transparent:true,opacity:.52}),64)
@@ -341,10 +388,12 @@ let beacon=new T.Mesh(new T.CylinderGeometry(.5,1,15,12),new T.MeshBasicMaterial
 let last=performance.now()
 function loop(now){
 requestAnimationFrame(loop)
-let dt=Math.min(.08,(now-last)/1000);last=now
+if(document.hidden)return
+if(mode!=='run'&&mode!=='core'&&!redraw&&now-last<32)return
+let dt=Math.min(.25,(now-last)/1000);last=now
 if(mode==='pause'){if(redraw){r.render(scene,cam);redraw=false}return}
-clock+=dt
-if($('quality').value==='Auto'&&!low&&dt>0){
+redraw=false;clock+=dt
+if(mode==='run'&&$('quality').value==='Auto'&&!low&&dt>0){
  elapsed+=dt;frames++
  if(elapsed>3){if(frames/elapsed<29){low=true;resize()}elapsed=frames=0}
 }
@@ -354,7 +403,7 @@ if(mode==='run'){let steps=Math.ceil(dt*60);for(let i=0;i<steps&&mode==='run';i+
 const surge=storm()?Math.min(1,t/duration):0
 streaks.visible=mission!==0
 if(streaks.visible){
- drift+=dt*abs(river(mission,25,30,surge))
+ drift+=dt*abs(river(mission,25,30,surge)*currentFactor())
  for(let i=0;i<64;i++){
   const phase=(i*5.37+drift)%32
   dummy.position.set(41-phase,.074,23+(i*7.37)%14)
@@ -371,6 +420,7 @@ sun.intensity=2.45-1.6*surge
 rain.material.opacity=.32+.31*surge
 let intro=mode==='start'||mode==='brief'
 boat.position.set(x,.065*sin(clock*3),z);boat.rotation.set(.024*sin(clock*2.8)-v*.003,-a,.047*sin(clock*2),'YXZ')
+if(reduced()){boat.rotation.x=boat.rotation.z=0;boat.position.y=0;shake=0}
 mat.uniforms.time.value=clock
 beacon.position.set(stops[n][0],8,stops[n][1]);beacon.visible=!intro
 if(intro){cam.near=.12;cam.updateProjectionMatrix();cam.position.set(-5,3.4,60);cam.lookAt(innerWidth<640?0:-1.5,1,innerWidth<640?54:49)}
@@ -378,8 +428,8 @@ else{
 driveSound(abs(v),mode==='run')
 heading+=(a-heading)*(1-Math.exp(-dt*10))
 const portrait=cam.aspect<.85
-cam.fov=portrait?70:58+abs(v)*.26
-let back=(portrait?12:8.4)+abs(v)*.1
+cam.fov=portrait?70:58+(reduced()?0:abs(v)*.26)
+let back=(portrait?12:8.4)+(reduced()?0:abs(v)*.1)
 for(let b=1;b<=back;b+=.3){
 let u=x-b*sin(heading),w=z+b*cos(heading)
 if(docks.some(([dx,dz])=>hypot(dx-u,dz-w)<2.4)||u< -8||u>58||w< -8||w>68||(u>8&&u<42&&w>8&&w<52&&abs(w-30)>9)){back=b;break}}
@@ -395,9 +445,12 @@ rain.position.set(x,-2,z)
 let attr=rainGeo.attributes.position
 for(let i=1;i<rainGeo.drawRange.count*3;i+=6){let y=attr.array[i]-dt*(18+(i%13));if(y<0)y+=31;attr.array[i]=y;attr.array[i+3]=y-.28-.04*(i%12)}
 attr.needsUpdate=true
-if(mode==='core')archive.cinematic(dt,cam)
+if(mode==='core')archive.cinematic(dt,cam,reduced())
 sky.position.copy(cam.position)
 if(__QA__&&window.skipDraw)return
-r.render(scene,cam)}
-if(__QA__)window.inspectFlood=()=>({mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found:archive.has(0),signals:archive.total(),xp:archive.xp(),kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
+if(__QA__){r.info.autoReset=false;r.info.reset()}
+r.render(scene,cam)
+if(__QA__)window.frameStats={draws:r.info.render.calls,triangles:r.info.render.triangles,pixels:r.domElement.width*r.domElement.height}
+}
+if(__QA__)window.inspectFlood=()=>({difficulty:difficulty(),duration,mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found:archive.has(0),signals:archive.total(),xp:archive.xp(),kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
 reset();foam.count=0;screen('start');requestAnimationFrame(loop)

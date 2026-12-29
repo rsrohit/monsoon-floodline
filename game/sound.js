@@ -11,8 +11,10 @@ volume.oninput=mix
 export function startSound(){
  if(ctx){ctx.resume().catch(()=>{});return}
  if(!window.AudioContext)return
- ctx=new AudioContext()
- master=ctx.createGain();master.connect(ctx.destination);mix()
+ try{ctx=new AudioContext()}catch{return}
+ master=ctx.createGain();const limiter=ctx.createDynamicsCompressor()
+ limiter.threshold.value=-14;limiter.ratio.value=5
+ master.connect(limiter).connect(ctx.destination);mix()
  const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
  const samples=noise.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
@@ -33,8 +35,16 @@ export function driveSound(speed,active){
 }
 export function cue(freq,end,duration=.25){
  if(!ctx)return
+ const level=Number(document.getElementById('effects').value)/100
+ if(!level)return
  const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain()
  o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration)
- g.gain.setValueAtTime(.26,t);g.gain.exponentialRampToValueAtTime(.001,t+duration)
+ g.gain.setValueAtTime(.32*level,t);g.gain.exponentialRampToValueAtTime(.001,t+duration)
  o.connect(g).connect(master);o.start();o.stop(t+duration)
 }
+
+document.addEventListener('visibilitychange',()=>{
+ if(!ctx)return
+ if(document.hidden)ctx.suspend().catch(()=>{})
+ else ctx.resume().catch(()=>{})
+})
