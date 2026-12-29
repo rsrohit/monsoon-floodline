@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.7 — Signal stations and crew
+
+- Replaced floating markers with eight physical landmarks, directional receiver prompts and lights that dim after scanning. Reworked the bridge reveal with a rising projection, orbital rings and a portrait camera. Preserved discovery and score storage.
+- Added passenger life jackets, boarding weight shifts, a fixed boarding side and a raised emergency bar. Added three camera response presets and checks for bridge and station obstructions.
+- Reduced distant detail and water geometry. Playwright in Chrome passed the nine keyboard routes, Standard touch simulations, eight site checks, portrait reveal and preference persistence. No physical phone FPS or cross-browser certification.
+
 ## V0.6.5 — Floodwater and submerged streets
 
 - Added moving waves, angle-dependent reflections, rain rings, wake ridges, propeller churn, shoreline foam and current-driven leaves.
