@@ -59,8 +59,10 @@ function box(p,x,y,z,w,h,d,c,geo=cube){let m=new T.Mesh(geo,materials[c]??=new T
 const ink=0x182935,white=0xf6f3de,orange=0xff5205,gold=0xffc245,glass=0x154455
 let names=['शक्ति  •  SHAKTI MART','VARUNA   मेडिकल +','चाय  /  CHAI HOUSE','KAVERI SILKS','राज  AUTO WORKS','SAGAR  होटल','METRO  BANK','जनता  STORES']
 function sign(p,x,y,z,w,h,s,c){let a=document.createElement('canvas');a.width=512;a.height=96;let ctx=a.getContext('2d');ctx.fillStyle=c;ctx.fillRect(0,0,512,96);ctx.fillStyle='ivory';ctx.textAlign='center';ctx.font='bold 49px Arial';ctx.fillText(s,256,65,486);let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);p.add(m);return m}
+const distantDetails=[]
 function building(x,z,a,i,w=10){
 let g=group(city,x,0,z,a),n=2+Math.floor(rand()*5),H=n*3.4+4,c=[0xb97d62,0xd5ba91,0x779999,0x8996a2,0xd69974,0xb5b5aa][i%6]
+distantDetails.push(g)
 street(g,i,box);frontage(g,i,box,round,sign)
 box(g,0,H/2-1,-4,w-.12,H+2,8,c)
 if(i%3===0){box(g,-2,H+1,-1,4,2,2,c);box(g,-2,H+2,-1,4.5,.2,2.5,white)}
@@ -104,6 +106,7 @@ g.rotation.order='YXZ'
 g.rotation.x=[.15,-.12,.17,-.08,.14,-.19,.11,-.14][i]
 g.rotation.z=i%2?.095:-.086
 g.position.y=-.08-.093*(i%4)
+distantDetails.push(g)
 car(g,rand()<.5?0xeaa319:0x922723,i)
 // A reflector above the highest waterline keeps fixed hazards legible in Last Light.
 box(city,x+.46,1.1,z,.045,1.89,.045,ink,round)
@@ -144,17 +147,31 @@ box(mast,0,15.6,0,.55,.56,.55,gold)
 sign(mast,3,6,-.5,6,1.3,'HIGH GROUND','#14585b').rotation.y=PI
 
 docks.forEach(([x,z,s],i)=>{
-let g=group(city,x,0,z,[PI/2,0,-PI/2,PI,PI/2,-PI/2][i]);landing(g);solid(x,z,4,4);box(g,0,0,0,4,2.2,4,0x886455);box(g,0,1.15,0,4.3,.25,4.3,white)
+let g=group(city,x,0,z,[PI/2,0,-PI/2,PI,PI/2,-PI/2][i]);distantDetails.push(g);landing(g);solid(x,z,4,4);box(g,0,0,0,4,2.2,4,0x886455);box(g,0,1.15,0,4.3,.25,4.3,white)
 box(g,-1.5,2.9,-1,.075,3.5,.075,ink);box(g,-.84,4.2,-1,1.28,.74,.1,i===3?0x00ffbc:orange);sign(g,0,.66,2.215,2.34,.58,i===3?'✚  EVAC  01':i===4?'SUPPLY':i===5?'✚  HOSPITAL':'SOS   /   0'+(i+1),'#aa3119')
 })
 const people=Array.from({length:8},(_,i)=>human(scene,i))
+// Partition the facade geometry so the renderer can reject blocks behind the camera.
 const buildings=[],weathered=concrete()
 canopy(city,box,round)
 city.updateMatrixWorld()
 for(let lit of [true,false])for(let geo of [cube,round]){
 let arr=[];city.traverse(m=>{if(m.geometry===geo&&([0xffb05d,gold].includes(m.material.color.getHex())===lit))arr.push(m)})
-let batch=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial:weathered,arr.length);batch.receiveShadow=!lit
-arr.forEach((m,i)=>{batch.setMatrixAt(i,m.matrixWorld);batch.setColorAt(i,m.material.color);m.removeFromParent()});scene.add(batch);buildings.push(batch)}
+const cells=new Map()
+for(const m of arr){
+ const e=m.matrixWorld.elements
+ const cell=lit||geo===round||m.scale.y>25?'global':Math.floor(e[12]/22)+','+Math.floor(e[14]/22)
+ if(!cells.has(cell))cells.set(cell,[])
+ cells.get(cell).push(m)
+}
+for(const parts of cells.values()){
+ const batch=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial:weathered,parts.length)
+ batch.receiveShadow=!lit
+ parts.forEach((m,i)=>{batch.setMatrixAt(i,m.matrixWorld);batch.setColorAt(i,m.material.color);m.removeFromParent()})
+ batch.computeBoundingSphere()
+ scene.add(batch);buildings.push(batch)
+}
+}
 const {water,flatWater,mat}=floodSurface(scene,cars,docks)
 const updateLeaves=driftwood(scene)
 let boat=group(scene)
@@ -192,7 +209,7 @@ rainGeo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
 let rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xdffaff,transparent:true,opacity:.32}));scene.add(rain)
 let foam=new T.InstancedMesh(new T.PlaneGeometry().rotateX(-PI/2),new T.MeshBasicMaterial({map:foamTexture(),color:0xd7ffff,transparent:true,depthWrite:false,opacity:.32}),180),dummy=new T.Object3D;scene.add(foam)
 let trail=[],keys={},mode,x,z,v,a,n,t,alertTime=0,shake=0,clock=0
-const archive=createArchive(scene,foam,sign)
+const archive=createArchive(scene,foam,sign,city)
 $('log').onclick=archive.open
 $('closeLog').onclick=()=>$('archive').close()
 $('meter').onclick=scanEcho
@@ -218,6 +235,7 @@ people.forEach((p,i)=>{
  p.rotation.set(0,0,0);p.scale.setScalar(1)
 })
 debris.forEach(d=>{d.g.rotation.set(0,0,0);d.g.position.set(d.x,.13,d.z);d.vx=d.vz=0})
+archive.update(x,z,v,a,debris,clock,reduced())
 }
 function updateRules(){
  $('rules').textContent=(mode==='pause'?'Choose difficulty on the title screen. ':'')+missions[mission].name+' · '+fmt(seconds(mission))+' · '+({'Relaxed':'Gentler current','Standard':'Normal current','Expert':'Stronger current'})[difficulty()]+'. Each difficulty has separate records.'
@@ -303,7 +321,9 @@ if(seat===3){
  n++;notify('Three safe · Second team at supply pier');return
 }
 const p=people[n]
-p.userData.arrival={start:clock,seat,from:p.position.clone(),progress:0}
+const startPoint=boat.worldToLocal(p.position.clone())
+const side=Math.abs(startPoint.x)>.6?Math.sign(startPoint.x):seat===1?-1:1
+p.userData.arrival={start:clock,seat,from:p.position.clone(),progress:0,side,angle:a}
 boat.attach(p)
 if(n===1)kit.visible=false
 n++
@@ -355,7 +375,7 @@ function updateText(id,value){
  if(node.textContent!==value)node.textContent=value
 }
 function hud(){
-archive.update(x,z,v,a,debris,clock)
+archive.update(x,z,v,a,debris,clock,reduced())
 let s=stops[n],d=dist(s),angle=Math.atan2(s[0]-x,z-s[1])-a,near=d<=8||secret()
 const scan=secret()&&d>8
 if((d<=8||alertTime>0)&&!secret())$('meter').hidden=true
@@ -405,7 +425,13 @@ if(streaks.visible){
  streaks.instanceMatrix.needsUpdate=true
 }
 city.position.y=-.94*surge
-for(const b of buildings)b.position.y=city.position.y
+for(const g of distantDetails)g.visible=hypot(x-g.position.x,z-g.position.z)<(low?34:47)
+for(const {g} of debris)g.visible=hypot(x-g.position.x,z-g.position.z)<(low?35:52)
+for(const b of buildings){
+ b.position.y=city.position.y
+ const {center,radius}=b.boundingSphere
+ b.visible=hypot(center.x-x,center.z-z)<radius+(low?35:55)
+}
 for(const p of people)if(p.parent===scene)p.position.y=1.28+city.position.y
 scene.fog.density=.036+.021*surge
 if(clock>=flashAt){rumbleAt=clock+.83;flashAt=clock+13.9}
@@ -449,15 +475,14 @@ for(const p of people){
   p.userData.pose(clock,0,0,reduced())
   continue
  }
- const {seat,start,from}=entry
- const u=entry.progress=reduced()?1:Math.min(1,Math.max(entry.progress,(clock-start)/1.24,abs(v)/6))
+ const {seat,start,from,side}=entry
+ const u=entry.progress=reduced()?1:Math.min(1,Math.max(entry.progress,(clock-start)/1.42,abs(v)/5,abs(a-entry.angle)/.94))
  const walk=Math.min(1,u/.7),sit=Math.max(0,(u-.7)/.3)
  const settle=sit*sit*(3-2*sit)
  const pos=new V([.5,-.5,0][seat],.27,seat===2?1.53:.71)
  let yaw=PI
  if(u<1){
   const startPoint=boat.worldToLocal(from.clone())
-  const side=Math.abs(startPoint.x)>.6?Math.sign(startPoint.x):seat===1?-1:1
   const landing=new V(side*1.26,.972,.59)
   const stride=landing.clone().sub(startPoint)
   const length=stride.length()
@@ -465,9 +490,10 @@ for(const p of people){
   ramp.scale.z=length
   ramp.position.copy(startPoint).lerp(landing,.5);ramp.position.y-=.05
   ramp.quaternion.setFromUnitVectors(new V(0,0,1),stride.normalize())
-  const feet=startPoint.lerp(landing,walk)
+  const feet=startPoint.lerp(landing,walk*walk*(3-2*walk))
   feet.y+=.073*Math.abs(sin(walk*PI*4))
   pos.lerpVectors(feet,pos,settle)
+  pos.y+=.14*sin(PI*settle)
   const facing=Math.atan2(stride.x,stride.z)
   yaw=facing+Math.atan2(sin(PI-facing),cos(PI-facing))*settle
  }
@@ -480,15 +506,17 @@ beacon.position.set(stops[n][0],8,stops[n][1]);beacon.visible=!intro&&dist(stops
 if(intro){cam.near=.12;cam.updateProjectionMatrix();cam.position.set(-5,3.4,60);cam.lookAt(innerWidth<640?0:-1.5,1,innerWidth<640?54:49)}
 else{
 driveSound(abs(v),mode==='run')
-heading+=(a-heading)*(1-Math.exp(-dt*10))
+const follow=Number($('follow').value)
+heading+=(a-heading)*(1-Math.exp(-dt*follow))
 const portrait=cam.aspect<.85
 cam.fov=portrait?70:58+(reduced()?0:abs(v)*.26)
 let back=(portrait?12:8.4)+(reduced()?0:abs(v)*.1)
 for(let b=1;b<=back;b+=.3){
 let u=x-b*sin(heading),w=z+b*cos(heading)
-if(docks.some(([dx,dz])=>hypot(dx-u,dz-w)<2.4)||u< -8||u>58||w< -8||w>68||(u>8&&u<42&&w>8&&w<52&&abs(w-30)>9)){back=b;break}}
+const pier=abs(u-25)<2.6&&abs(abs(w-30)-8.4)<1.6
+if(pier||archive.obstructs(u,w)||docks.some(([dx,dz])=>hypot(dx-u,dz-w)<2.4)||u< -8||u>58||w< -8||w>68||(u>8&&u<42&&w>8&&w<52&&abs(w-30)>9)){back=b;break}}
 
-boom=Math.min(back,boom+(back-boom)*(1-Math.exp(-dt*4)))
+boom=Math.min(back,boom+(back-boom)*(1-Math.exp(-dt*follow*.4)))
 shake=Math.max(0,shake-dt)
 cam.position.set(x-boom*sin(heading),6.1+Math.max(0,7-boom)*.85+shake*sin(clock*78)+(portrait?1:0),z+boom*cos(heading))
 cam.near=Math.min(5.06,Math.max(3.6,boom*.58))
@@ -499,12 +527,15 @@ rain.position.set(x,-2,z)
 let attr=rainGeo.attributes.position
 for(let i=1;i<rainGeo.drawRange.count*3;i+=6){let y=attr.array[i]-dt*(18+(i%13));if(y<0)y+=31;attr.array[i]=y;attr.array[i+3]=y-.28-.04*(i%12)}
 attr.needsUpdate=true
-if(mode==='core')archive.cinematic(dt,cam,reduced())
+if(mode==='core'){
+ beacon.visible=false
+ archive.cinematic(dt,cam,reduced())
+}
 sky.position.copy(cam.position)
 if(__QA__&&window.skipDraw)return
 if(__QA__){r.info.autoReset=false;r.info.reset()}
 r.render(scene,cam)
 if(__QA__)window.frameStats={draws:r.info.render.calls,triangles:r.info.render.triangles,pixels:r.domElement.width*r.domElement.height}
 }
-if(__QA__)window.inspectFlood=()=>({boarding:ramp.visible,difficulty:difficulty(),duration,mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found:archive.has(0),signals:archive.total(),xp:archive.xp(),kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
+if(__QA__)window.inspectFlood=()=>({site:archive.site(),boarding:ramp.visible,difficulty:difficulty(),duration,mission,level:-city.position.y,mode,x,z,v,a,n,t,hits,found:archive.has(0),signals:archive.total(),xp:archive.xp(),kit:kit.visible,crates:debris.map(d=>d.g.position.toArray()),low})
 reset();foam.count=0;screen('start');requestAnimationFrame(loop)

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {installStations} from './stations.js'
+import {glow} from './models.js'
 import {cue} from './sound.js'
 
 // Coordinates, glyph, tint, badge, field clue, recovered fragment.
@@ -15,7 +17,7 @@ const records=[
 const ranks=['Unranked','Rookie Explorer','Astra Investigator','Master of Secrets','Astra Legend']
 const $=id=>document.getElementById(id)
 const bit=i=>1<<i
-export function createArchive(scene,foam,sign){
+export function createArchive(scene,foam,sign,city){
  let mask=0,paint=0,stored=true
  try{
   mask=(Number(localStorage.floodlineArchive)||0)&255
@@ -42,41 +44,42 @@ export function createArchive(scene,foam,sign){
    if(has(0))localStorage.floodline01='1'
   }catch{stored=false}
  }
- const nodes=records.map(([x,z,glyph,color],i)=>{
-  const g=new T.Group()
-  scene.add(g);g.position.set(x,1,z)
-  const mat=new T.MeshBasicMaterial({color,wireframe:true})
-  const shape=[T.OctahedronGeometry,T.IcosahedronGeometry,T.TetrahedronGeometry,T.DodecahedronGeometry][i%4]
-  g.add(new T.Mesh(new shape(.58),mat))
-  const band=new T.Mesh(new T.TorusGeometry(.86,.028,5,3+i),new T.MeshBasicMaterial({color}))
-  band.rotation.x=.5+i*.29;g.add(band)
-  const pole=new T.Mesh(new T.CylinderGeometry(.035,.1,1.8,6),band.material)
-  pole.position.y=-1.2;g.add(pole)
-  const label=['RX • 01','LOG JAM','N ↑','6.3 MHz','E →','03:17','← W','VII']
-  const plaque=sign(g,0,-.86,0,1.42,.33,label[i],'#102f41')
-  plaque.material.side=T.DoubleSide
-  return g
- })
+ const sites=installStations(city,sign,records)
+ const receivers=records.map(([x,z])=>new T.Vector3(x,1.48,z))
+ const core=new T.Group();scene.add(core);core.visible=false
+ core.position.set(25,2.8,30)
+ const gold=new T.MeshBasicMaterial({color:0xffcb6a,wireframe:true})
+ core.add(new T.Mesh(new T.IcosahedronGeometry(.55,1),gold))
+ const rings=[]
+ for(let j=0;j<3;j++){
+  const m=new T.Mesh(new T.TorusGeometry(.78+.105*j,.014,6,80),new T.MeshBasicMaterial({color:j===1?0x7ffdec:0xffd885}))
+  core.add(m);rings.push(m)
+ }
+ glow(core,0,0,0,0xffbf45,3.8)
+ const column=new T.Mesh(new T.CylinderGeometry(.38,1.8,9.2,32,1,true),new T.MeshBasicMaterial({color:0x76ffe4,blending:T.AdditiveBlending,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide}))
+ column.position.set(25,4.6,30);column.visible=false;scene.add(column)
  let nearest=-1,distance=Infinity,ready=false,elapsed=0
- function update(x,z,v,a,debris,time){
+ function update(x,z,v,a,debris,time,still){
   distance=Infinity;nearest=-1
-  nodes.forEach((g,i)=>{
-   const d=Math.hypot(x-g.position.x,z-g.position.z)
-   g.visible=available(i)&&d<16
-   if(!g.visible)return
-   g.position.y=1.65+.21*Math.sin(time*2+i)
-   g.children[0].rotation.y=time*.85+i
-   g.children[1].rotation.y=-time*.6
-   g.rotation.y=Math.atan2(x-g.position.x,z-g.position.z)
-   if(d<distance){nearest=i;distance=d}
+  sites.forEach(({root,indicator,gleam},i)=>{
+   const point=receivers[i],d=Math.hypot(x-point.x,z-point.z)
+   root.visible=d<38
+   if(!root.visible)return
+   const live=available(i)
+   indicator.visible=live
+   gleam.visible=live
+   gleam.material.opacity=still?.6:.64+.32*Math.sin(time*3+i)
+   if(live&&d<16&&d<distance){nearest=i;distance=d}
   })
   const i=nearest
   ready=i>=0&&distance<5&&Math.abs(v)<=3
   const meter=$('meter')
   meter.hidden=i<0
   if(i<0)return
-  let prompt=distance>=5?'Echo · '+Math.ceil(distance)+' m':!ready?'Brake to scan':'Scan'
-  if(ready&&i===1&&debris[6].g.position.distanceTo(nodes[i].position)<3.2){
+  const bearing=Math.atan2(receivers[i].x-x,z-receivers[i].z)-a
+  const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)%8+8)%8]
+  let prompt=distance>=5?arrow+' '+sites[i].name+' · '+Math.ceil(distance)+' m':!ready?'Brake to scan':'Scan'
+  if(ready&&i===1&&debris[6].g.position.distanceTo(receivers[i])<3.2){
    ready=false;prompt='Push timber away with wake'
   }
   if(ready&&[2,4,6].includes(i)){
@@ -85,14 +88,15 @@ export function createArchive(scene,foam,sign){
     ready=false;prompt='Point bow '+({2:'north ↑',4:'east →',6:'west ←'}[i])
    }
   }
-  meter.textContent=records[i][2]+'  '+(ready?'Q / ':'')+prompt
+  const text=records[i][2]+'  '+(ready?'Q / ':'')+prompt
+  if(meter.textContent!==text)meter.textContent=text
   meter.style.borderColor='#'+records[i][3].toString(16)
   meter.disabled=!ready
  }
  function collect(){
   const i=nearest
   if(!ready||!available(i))return ''
-  mask|=bit(i);save();ready=false;nodes[i].visible=false
+  mask|=bit(i);save();ready=false;sites[i].indicator.visible=sites[i].gleam.visible=false
   $('meter').hidden=true
   cue(330,1320,.6)
   if(i===7){elapsed=0;$('reveal').hidden=false}
@@ -128,15 +132,19 @@ export function createArchive(scene,foam,sign){
  const axis=new T.Vector3(0,1,0)
  function cinematic(dt,cam,still){
   const prev=elapsed;elapsed+=dt
-  const core=nodes[7];core.visible=true;core.position.y=2.8
-  core.scale.setScalar(1+Math.min(1,elapsed/4)*1.6)
+  core.visible=column.visible=true
+  const progress=still?1:Math.min(1,elapsed/2.5)
+  core.position.y=.35+2.45*progress
+  rings.forEach((ring,j)=>{
+   ring.rotation.set(j*1.04+(still?0:elapsed*.69),j*.9+(still?0:elapsed*.17),0)
+  })
+  core.scale.setScalar(.3+1.38*progress)
   if(!still)core.rotation.y+=dt*1.5
-  core.children[2].visible=core.children[3].visible=false
   constellation.visible=true
   constellation.position.copy(core.position)
-  const radius=2.3+2.8*Math.max(0,1-elapsed/2.5)
+  const radius=2.25+1.6*(1-progress)
   for(let i=0;i<7;i++){
-   const angle=i*Math.PI*2/7+elapsed*.9
+   const angle=i*Math.PI*2/7+(still?0:elapsed*.9)
    const orb=constellation.children[2*i],ray=constellation.children[2*i+1]
    orb.position.set(radius*Math.sin(angle),1.32*Math.sin(angle*2),radius*Math.cos(angle))
    ray.position.copy(orb.position).multiplyScalar(.5)
@@ -144,17 +152,21 @@ export function createArchive(scene,foam,sign){
    ray.quaternion.setFromUnitVectors(axis,orb.position.clone().normalize())
   }
   $('message').textContent=elapsed<3?'':'“The city taught me how to predict a flood. You taught me who to save.”'
-  const phase=still?2:elapsed*.65
-  cam.near=.1;cam.fov=65;cam.updateProjectionMatrix()
-  cam.position.set(25+6*Math.cos(phase),4.6,30+6*Math.sin(phase))
-  cam.lookAt(25,2.8,30)
+  const phase=still?.34:.34+.96*Math.sin(elapsed*.32)
+  cam.near=.1;cam.fov=cam.aspect<.8?82:61;cam.updateProjectionMatrix()
+  const orbit=cam.aspect<.8?7.1:6
+  cam.position.set(25+orbit*Math.cos(phase),4.6,30+orbit*Math.sin(phase))
+  cam.lookAt(25,2.05,30)
   $('identity').textContent=elapsed<2.5?'07 / 07  •  LINK ESTABLISHED':'GPT-6.3 Astra'
   $('ending').textContent=elapsed<2.5?'THE ASTRA CORE':'ASTRA LEGEND  ·  +500 XP'
   if(prev<2.5&&elapsed>=2.5)cue(170,960,1.8)
   $('returnGame').hidden=elapsed<3
  }
  function finish(){
-  constellation.visible=false;nodes[7].visible=false;$('reveal').hidden=true
+  constellation.visible=false;core.visible=column.visible=false;$('reveal').hidden=true
  }
- return {open,update,collect,cinematic,finish,total,xp,has,canScan:()=>ready}
+ function obstructs(x,z){
+  return sites.some(({root})=>root.visible&&Math.hypot(root.position.x-x,root.position.z-z)<1.95)
+ }
+ return {obstructs,site:()=>sites[nearest]?.name,open,update,collect,cinematic,finish,total,xp,has,canScan:()=>ready}
 }
