@@ -1,0 +1,7 @@
+const fs=require('node:fs')
+const path=require('node:path')
+const out=path.resolve(__dirname,'../outputs/site')
+fs.mkdirSync(path.join(out,'play'),{recursive:true})
+fs.cpSync(path.resolve(__dirname,'../web'),out,{recursive:true})
+fs.copyFileSync(path.resolve(__dirname,'../outputs/Floodline.html'),path.join(out,'play/index.html'))
+fs.writeFileSync(path.join(out,'.nojekyll'),'')

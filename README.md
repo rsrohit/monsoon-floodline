@@ -1,10 +1,12 @@
 # MONSOON: FLOODLINE
 
-[V1.0 readiness review and release checklist](docs/READINESS.md)
+[Public game page](https://rsrohit.github.io/monsoon-floodline/) · [Play directly](https://rsrohit.github.io/monsoon-floodline/play/) · [Gameplay video](https://rsrohit.github.io/monsoon-floodline/demo/) · [Direct MP4](https://rsrohit.github.io/monsoon-floodline/demo/first-response.mp4)
+
+[Competition pitch and description](docs/SUBMISSION.md) · [Release validation](docs/READINESS.md)
 
 A cinematic 3D browser-based rescue adventure set in **Varuna City**, a fictional Indian metropolis overwhelmed by a catastrophic monsoon.
 
-> **V0.7** — Three playable missions, an interconnected canal and eight optional discoveries. Mission wins persist locally where storage is available.
+> **V1.0** — Three playable missions, an interconnected canal and eight optional discoveries. Mission wins persist locally where storage is available.
 
 ## The game
 
@@ -45,7 +47,7 @@ Open Signals on the menu or pause screen for clues and wake customization. Press
 
 ## Technology direction
 
-The V0.7 browser build uses Three.js/WebGL, esbuild, custom arcade boat physics, and responsive HTML/CSS interface controls. Playwright is used for automated walkthroughs.
+The V1.0 browser build uses Three.js/WebGL, esbuild, custom arcade boat physics, and responsive HTML/CSS interface controls. Playwright is used for automated walkthroughs.
 
 ## Project status
 
@@ -61,7 +63,7 @@ npm ci
 npm run build
 ```
 
-Open `outputs/Floodline.html` from the repository root in a WebGL-capable browser. The build bundles the runtime into a standalone HTML file. See [game instructions](game/README.md) for controls and existing test commands (Chrome required). No public hosted game URL is available yet.
+Open `outputs/Floodline.html` from the repository root in a WebGL-capable browser. The build bundles the runtime into a standalone HTML file. See [game instructions](game/README.md) for controls and existing test commands (Chrome required). Run `node site.cjs` from `game/` after building to assemble the static site in `outputs/site/`. Only that directory belongs on the gh-pages branch. Run `node check-site.cjs` to test the published pages.
 
 See:
 - [Game design](docs/GAME_DESIGN.md)

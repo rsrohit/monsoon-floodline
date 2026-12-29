@@ -1,4 +1,14 @@
-# MONSOON: FLOODLINE | V1.0 readiness review
+# V1.0 public release · 29 December 2026
+
+[Public game page](https://rsrohit.github.io/monsoon-floodline/) · [Play directly](https://rsrohit.github.io/monsoon-floodline/play/) · [Gameplay video](https://rsrohit.github.io/monsoon-floodline/demo/) · [Direct MP4](https://rsrohit.github.io/monsoon-floodline/demo/first-response.mp4)
+
+The public game includes the merged #9 input fix. GitHub Pages serves the gh-pages branch. The public HTML launches in fresh Chrome, Firefox and WebKit sessions. A scripted Chrome run completed First Response with three rescues and medical delivery, then restarted. Desktop and emulated mobile Chrome passed embedded and standalone video playback, seeking, seven English caption cues and playback completion. The 720p demo uses scripted controls and synchronized in-game effects.
+
+The local regression suite passed. Physical phone confirmation of the touch fix and listening checks remain open. The competition entry has not been submitted. Keep the links live and confirm personal eligibility before submitting.
+
+## Historical pre-release assessment
+
+### MONSOON: FLOODLINE | V1.0 readiness review
 
 29 December 2026 · V0.7 · main at [4b51889](https://github.com/rsrohit/monsoon-floodline/commit/4b51889f274589005fc8c0ee9e7d50a88af98f05) after PR #7
 
